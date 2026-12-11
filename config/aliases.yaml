@@ -1,0 +1,93 @@
+# 品牌與型號別名表。role 決定政策：
+#   self              本產品品牌
+#   competitor_oem    競品筆電品牌或產品線 → 拒答 / 資料排除
+#   component_vendor  零組件供應商 → 放行
+#   standard          技術標準、認證 → 放行
+# 同一家公司可能同時是零組件與競品（例如 Samsung 的記憶體 vs Galaxy Book），
+# 因此競品以「筆電產品線」別名判斷，公司名單獨出現時視為零組件。
+# pinyin: true 表示以拼音比對（抓諧音）；只開給不容易與一般詞彙撞音的名稱。
+
+brands:
+  gigabyte:
+    role: self
+    aliases: [gigabyte, 技嘉, aorus, aero, gimate]
+  asus:
+    role: competitor_oem
+    aliases: [asus, 華碩, rog, tuf gaming, zephyrus, strix, 敗家之眼, 玩家共和國]
+    pinyin: [華碩]
+  msi:
+    role: competitor_oem
+    aliases: [msi, 微星, titan 18, raider, stealth 16, katana, vector 16, crosshair]
+  acer:
+    role: competitor_oem
+    aliases: [acer, 宏碁, 宏基, predator, helios, nitro]
+    pinyin: [宏碁]
+  lenovo:
+    role: competitor_oem
+    aliases: [lenovo, 聯想, legion, 拯救者, thinkpad, yoga]
+  hp:
+    role: competitor_oem
+    aliases: [hp omen, omen, victus, 惠普]
+  dell:
+    role: competitor_oem
+    aliases: [dell, 戴爾, alienware, 外星人, xps]
+  razer:
+    role: competitor_oem
+    aliases: [razer, 雷蛇, razer blade]
+    pinyin: [雷蛇]
+  apple:
+    role: competitor_oem
+    aliases: [apple, 蘋果, macbook, mac book]
+  samsung_laptop:
+    role: competitor_oem
+    aliases: [galaxy book]
+  microsoft_surface:
+    role: competitor_oem
+    aliases: [surface laptop, surface pro]
+  clevo:
+    role: competitor_oem
+    aliases: [clevo, 藍天電腦]
+  # ---- 零組件供應商 ----
+  nvidia:
+    role: component_vendor
+    aliases: [nvidia, geforce, rtx, dlss, g-sync, gsync, 輝達]
+  intel:
+    role: component_vendor
+    aliases: [intel, 英特爾, core ultra]
+  amd:
+    role: component_vendor
+    aliases: [amd, ryzen, radeon, 超微]
+  samsung:
+    role: component_vendor
+    aliases: [samsung, 三星]
+  kingston:
+    role: component_vendor
+    aliases: [kingston, 金士頓]
+  crucial:
+    role: component_vendor
+    aliases: [crucial, 美光, micron]
+  # ---- 技術標準與認證 ----
+  windows:
+    role: standard
+    aliases: [windows, microsoft, 微軟]
+  thunderbolt:
+    role: standard
+    aliases: [thunderbolt, 雷電]
+  usb:
+    role: standard
+    aliases: [usb4, usb 3.2, type-c, usb-c]
+  hdmi:
+    role: standard
+    aliases: [hdmi, displayport]
+  wifi:
+    role: standard
+    aliases: [wi-fi 7, wifi 7, wi-fi, bluetooth, 藍牙]
+  dolby:
+    role: standard
+    aliases: [dolby, 杜比]
+  certification:
+    role: standard
+    aliases: [vesa, pantone, tüv, tuv rheinland, displayhdr]
+  xbox:
+    role: standard
+    aliases: [xbox, game pass]

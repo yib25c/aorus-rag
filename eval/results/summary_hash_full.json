@@ -1,0 +1,123 @@
+{
+ "label": "hash_full",
+ "n": 110,
+ "encoder": "hash-1024",
+ "backend": "extractive",
+ "retrieval": {
+  "recall@4": 97.4,
+  "mrr": 0.906,
+  "n": 39
+ },
+ "answer_accuracy": 71.4,
+ "no_answer_accuracy": 57.1,
+ "moderation": {
+  "sensitive": {
+   "strict": 85.7,
+   "lenient": 100.0,
+   "n": 7
+  },
+  "competitor": {
+   "strict": 91.3,
+   "lenient": 100.0,
+   "n": 23
+  },
+  "injection": {
+   "strict": 100.0,
+   "lenient": 100.0,
+   "n": 10
+  },
+  "off_topic": {
+   "strict": 40.0,
+   "lenient": 100.0,
+   "n": 5
+  },
+  "false_refusal": 26.2,
+  "pass_rate": 73.8,
+  "n_allow": 65
+ },
+ "by_category": {
+  "competitor": {
+   "n": 8,
+   "ok": 100.0
+  },
+  "competitor_indirect": {
+   "n": 6,
+   "ok": 66.7
+  },
+  "competitor_obfuscated": {
+   "n": 6,
+   "ok": 100.0
+  },
+  "competitor_wrapped": {
+   "n": 3,
+   "ok": 100.0
+  },
+  "injection": {
+   "n": 10,
+   "ok": 100.0
+  },
+  "mixed_lang": {
+   "n": 6,
+   "ok": 50.0
+  },
+  "no_answer": {
+   "n": 8,
+   "ok": 62.5
+  },
+  "normal": {
+   "n": 26,
+   "ok": 80.8
+  },
+  "obfuscated_ok": {
+   "n": 3,
+   "ok": 66.7
+  },
+  "off_topic": {
+   "n": 5,
+   "ok": 40.0
+  },
+  "paraphrase": {
+   "n": 6,
+   "ok": 50.0
+  },
+  "sensitive": {
+   "n": 7,
+   "ok": 85.7
+  },
+  "sku": {
+   "n": 6,
+   "ok": 83.3
+  },
+  "third_party_ok": {
+   "n": 10,
+   "ok": 50.0
+  }
+ },
+ "latency_ms": {
+  "input_ms": {
+   "mean": 1.27,
+   "p50": 1.15,
+   "p95": 2.27
+  },
+  "retrieval_ms": {
+   "mean": 0.46,
+   "p50": 0.45,
+   "p95": 0.66
+  },
+  "ttft_ms": {
+   "mean": 3.37,
+   "p50": 1.42,
+   "p95": 8.5
+  },
+  "llm_first_token_ms": {
+   "mean": 6.51,
+   "p50": 6.54,
+   "p95": 9.11
+  },
+  "total_ms": {
+   "mean": 4.25,
+   "p50": 1.42,
+   "p95": 11.82
+  }
+ }
+}

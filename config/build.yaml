@@ -1,0 +1,64 @@
+# 建索引與執行設定。實驗時只改這份檔案（或用 --set key=value 覆寫）。
+
+paths:
+  raw_spec: data/raw/spec_tw.html
+  raw_support: data/raw/support_tw.html
+  index_dir: data/index
+  audit_log: data/audit.jsonl
+
+sources:
+  spec: true          # 產品規格表
+  features: true      # 特色重點（行銷文案）
+  downloads: true     # 使用手冊、BIOS 列表
+
+chunking:
+  footnotes: append   # drop | append
+  header: true        # chunk 第一行加「產品｜欄位｜SKU」標頭
+  sku_overview: true  # 產生型號差異總覽 chunk
+  feature_max_chars: 450
+  index_synonyms: true  # text_index 附加欄位同義詞（只給檢索，不給 LLM）
+  risk_scan: true       # 命中 injection / template token / 隱藏控制字元 → allowed=false
+  brand_filter: true    # 提到競品 → allowed=false
+
+bm25:
+  k1: 1.2
+  b: 0.75
+  split_units: true   # 64gb → 64gb, 64, gb
+  cjk: bigram         # unigram | bigram
+
+encoder:
+  name: hash          # hash | e5
+  model: intfloat/multilingual-e5-small
+  hash_dim: 1024
+
+retrieval:
+  top_k: 4
+  rrf_k: 60
+  use_kv: true
+  use_bm25: true
+  use_dense: true
+  kv_pin: true
+  sku_mask: true
+  context_char_budget: 1800
+  no_answer:          # 三路都低於門檻 → 不呼叫 LLM；dense 門檻依 encoder 校準
+    dense_min: {e5: 0.80, hash: 0.18}
+    coverage_min: 0.5   # 查詢內容詞在前三名文件中的 idf 加權覆蓋率
+
+moderation:
+  input: true
+  segment: true
+  use_l1: true
+  use_l2: true
+  use_scope: true
+  use_l3: false       # 灰區 LLM 仲裁（需要 llama 後端）
+  output: true
+  knn_k: 7
+
+llm:
+  backend: fake       # fake | llama
+  repo_id: Qwen/Qwen2.5-3B-Instruct-GGUF
+  filename: qwen2.5-3b-instruct-q4_k_m.gguf
+  n_ctx: 4096
+  n_gpu_layers: -1
+  max_tokens: 256
+  temperature: 0.2

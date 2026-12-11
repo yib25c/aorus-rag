@@ -1,0 +1,38 @@
+[project]
+name = "aorus-rag"
+version = "0.1.0"
+description = "Local RAG assistant with content moderation for GIGABYTE AORUS MASTER 16 AM6H (4GB VRAM target)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "beautifulsoup4>=4.12",
+    "lxml>=5.0",
+    "numpy>=1.26",
+    "pyyaml>=6.0",
+    "scikit-learn>=1.4",
+    "opencc-python-reimplemented>=0.1.7",
+    "pypinyin>=0.51",
+]
+
+[project.optional-dependencies]
+# 真實 encoder（CPU）。不裝時可用 --encoder hash 跑通整套流程。
+embed = ["sentence-transformers>=3.0"]
+# llama.cpp 推論。GPU 版請依 README 以 CMAKE_ARGS 安裝。
+llm = ["llama-cpp-python>=0.3.0", "huggingface_hub>=0.24"]
+crawl = ["requests>=2.31"]
+
+[project.scripts]
+aorus-rag = "aorus_rag.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/aorus_rag"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

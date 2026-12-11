@@ -1,0 +1,29 @@
+# 欄位同義詞：問題中出現這些詞 → 對應到規格欄位（KV 查找用）。
+# 所有詞以正規化後的形式比對（小寫、繁體）。
+
+fields:
+  os: [作業系統, 系統, windows, 作業系統版本, os, operating system]
+  cpu: [處理器, cpu, 中央處理器, processor, 核心, 執行緒, 275hx, core ultra]
+  gpu: [顯示卡, 顯卡, 顯示晶片, gpu, graphics, 獨顯, 顯存, vram, tgp, 顯卡功耗, 功耗, ai boost, 時脈, rtx]
+  display: [螢幕, 顯示器, 面板, display, screen, 解析度, resolution, 更新率, 刷新率, hz, oled, 亮度, nits, 色域, dci-p3, g-sync]
+  memory: [記憶體, ram, memory, 內存, ddr5, 升級記憶體, 擴充記憶體, so-dimm, 插槽]
+  storage: [儲存, 硬碟, ssd, storage, m.2, 儲存容量, nvme, pcie gen5]
+  keyboard: [鍵盤, keyboard, 背光, rgb, 按鍵]
+  ports: [連接埠, 接口, 孔, port, ports, i/o, usb, type-c, hdmi, rj-45, 網孔, thunderbolt, 讀卡機, microsd, 耳機孔, audio jack, dc in]
+  audio: [音效, 喇叭, 揚聲器, speaker, audio, 麥克風, dolby atmos, 杜比全景聲]
+  network: [網路, 通訊, wifi, wi-fi, 無線, 藍牙, bluetooth, lan, 有線網路, network]
+  webcam: [鏡頭, 視訊, webcam, camera, 攝影機, 臉部辨識, windows hello]
+  security: [安全, tpm, security, 加密]
+  battery: [電池, battery, 續航, 電量, wh]
+  adapter: [變壓器, 充電器, adapter, 電源供應, 充電, ac adapter]
+  dimensions: [尺寸, 大小, 厚度, 長寬, dimensions, size, 多厚, mm]
+  weight: [重量, 多重, weight, heavy, 公斤, kg]
+  color: [顏色, 色, color, colour, 外觀顏色]
+  bios: [bios, ec, 韌體, firmware]
+  manual: [手冊, 說明書, manual, user guide, 使用手冊]
+
+# SKU 線索：問題中出現這些詞 → 只保留該 SKU 的差異欄位
+sku_hints:
+  BZH: [bzh, "5090"]
+  BYH: [byh, "5080"]
+  BXH: [bxh, 5070 ti, 5070ti, "5070"]

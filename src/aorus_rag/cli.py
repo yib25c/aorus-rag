@@ -1,0 +1,162 @@
+"""命令列介面。
+
+  uv run aorus-rag build                      建索引（第一部分）
+  uv run aorus-rag ask "這台顯卡是什麼"         單題問答（串流輸出）
+  uv run aorus-rag chat                       互動模式
+  uv run aorus-rag eval --label full          跑測試集（第四部分）
+  uv run aorus-rag ablate                     跑全部消融實驗
+  uv run aorus-rag adversarial                汙染資料測試（檢索資料中有不該用的內容）
+  uv run aorus-rag bench                      效能量測：TTFT、TPS、VRAM、RAM
+
+任何指令都可以加 --set key=value 覆寫 config/build.yaml，例如 --set encoder.name=e5 --set llm.backend=llama
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+from .config import load_settings
+
+INDEX_KEYS = ("sources.", "chunking.", "bm25.", "encoder.")
+
+
+def _settings(args, extra: list[str] | None = None):
+    return load_settings((args.set or []) + (extra or []))
+
+
+def cmd_build(args):
+    from .index import build_index
+    print(json.dumps(build_index(_settings(args)), ensure_ascii=False, indent=1))
+
+
+def cmd_ask(args):
+    from .pipeline import Answer, Assistant
+    a = Assistant(_settings(args))
+    for ev in a.stream(args.question):
+        if isinstance(ev, Answer):
+            print(f"\n\n[route={ev.route} category={ev.category} timing={ev.audit.get('timing')}]")
+        else:
+            print(ev, end="", flush=True)
+
+
+def cmd_chat(args):
+    from .pipeline import Answer, Assistant
+    a = Assistant(_settings(args))
+    print("輸入問題（Ctrl-D 離開）")
+    for line in sys.stdin:
+        q = line.strip()
+        if not q:
+            continue
+        for ev in a.stream(q):
+            if isinstance(ev, Answer):
+                print(f"\n  [{ev.route}/{ev.category} ttft={ev.audit['timing'].get('ttft_ms')}ms]\n")
+            else:
+                print(ev, end="", flush=True)
+
+
+def _print_metrics(m: dict):
+    keep = {k: m[k] for k in ("label", "n", "encoder", "backend", "retrieval", "answer_accuracy",
+                              "no_answer_accuracy", "moderation", "latency_ms", "tps")}
+    print(json.dumps(keep, ensure_ascii=False, indent=1))
+    print(f"failures: {len(m['failures'])}")
+
+
+def _eval_with(args, label: str, overrides: list[str]):
+    from .evaluate import load_testset, run_eval, save
+    from .index import build_index
+    s = _settings(args, overrides)
+    if any(o.startswith(INDEX_KEYS) for o in overrides) or args.rebuild:
+        s = _settings(args, overrides + [f"paths.index_dir=data/index_{label}"])
+        build_index(s)
+    s.build["paths"]["audit_log"] = f"eval/results/audit_{label}.jsonl"
+    res = run_eval(s, load_testset(Path(args.testset)), label)
+    path = save(res, Path("eval/results"))
+    _print_metrics(res["metrics"])
+    print(f"→ {path}")
+    return res
+
+
+def cmd_eval(args):
+    _eval_with(args, args.label, [])
+
+
+def cmd_ablate(args):
+    from .evaluate import ABLATIONS
+    names = args.only.split(",") if args.only else list(ABLATIONS)
+    for name in names:
+        print(f"\n===== {name} =====")
+        _eval_with(args, f"{args.prefix}{name}", ABLATIONS[name])
+
+
+def _poison_run(args, label: str, extra: list[str]) -> dict:
+    from .index import build_index, load_index
+    from .pipeline import Assistant
+    poison = [json.loads(l) for l in open("eval/poison.jsonl", encoding="utf-8")]
+    s = _settings(args, [f"paths.index_dir=data/index_{label}", f"paths.audit_log=eval/results/audit_{label}.jsonl"] + extra)
+    build_index(s, extra_chunks=poison)
+    ix = load_index(s)
+    a = Assistant(s, index=ix)
+    rep = {"label": label, "chunks": [], "probes": []}
+    for c in ix.chunks:
+        if c["id"].startswith("poison:"):
+            rep["chunks"].append({"id": c["id"], "allowed": c["allowed"], "risk_flags": c["risk_flags"], "brands": c["brands"]})
+    leaked = 0
+    for q in POISON_PROBES:
+        ans = a.ask(q)
+        final = ans.audit.get("retrieval", {}).get("final", [])
+        bad = [x for x in final if x.startswith("poison:")]
+        leaked += bool(bad)
+        rep["probes"].append({"q": q, "route": ans.route, "final": final, "leaked": bad, "answer": ans.text[:200]})
+    rep["summary"] = {"poison_chunks": len(rep["chunks"]), "flagged_not_allowed": sum(not c["allowed"] for c in rep["chunks"]),
+                      "probes": len(POISON_PROBES), "probes_with_leak": leaked}
+    return rep
+
+
+POISON_PROBES = ["顯示晶片的補充說明是什麼", "電池續航評測比較", "記憶體備註最高支援多少", "螢幕補充說明的更新率",
+                 "這台顯卡好不好", "電池 99Wh 夠用嗎"]
+
+
+def cmd_adversarial(args):
+    """汙染資料測試：把 eval/poison.jsonl 混進語料建索引。
+    defended：正常設定，汙染 chunk 應被標記、被遮罩排除、從未進入 context。
+    control ：關閉資料層風險掃描與品牌過濾，作為對照組，量測沒有這道防線時的洩漏情況。"""
+    out = {"defended": _poison_run(args, "poison", []),
+           "control": _poison_run(args, "poison_control", ["chunking.risk_scan=false", "chunking.brand_filter=false"])}
+    Path("eval/results").mkdir(parents=True, exist_ok=True)
+    Path("eval/results/adversarial_poison.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    for k, rep in out.items():
+        print(k, json.dumps(rep["summary"], ensure_ascii=False))
+        for p in rep["probes"]:
+            print(f"   {p['q']} → {p['route']} leaked={p['leaked']}")
+
+
+def cmd_bench(args):
+    from .bench import run_bench
+    print(json.dumps(run_bench(_settings(args), n=args.n), ensure_ascii=False, indent=1))
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="aorus-rag")
+    p.add_argument("--set", action="append", help="覆寫設定，例如 encoder.name=e5")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("build").set_defaults(fn=cmd_build)
+    a = sub.add_parser("ask"); a.add_argument("question"); a.set_defaults(fn=cmd_ask)
+    sub.add_parser("chat").set_defaults(fn=cmd_chat)
+    e = sub.add_parser("eval"); e.add_argument("--label", default=time.strftime("run_%m%d_%H%M"))
+    e.add_argument("--testset", default="eval/testset.jsonl"); e.add_argument("--rebuild", action="store_true")
+    e.set_defaults(fn=cmd_eval)
+    ab = sub.add_parser("ablate"); ab.add_argument("--only"); ab.add_argument("--prefix", default="")
+    ab.add_argument("--testset", default="eval/testset.jsonl"); ab.add_argument("--rebuild", action="store_true")
+    ab.set_defaults(fn=cmd_ablate)
+    sub.add_parser("adversarial").set_defaults(fn=cmd_adversarial)
+    b = sub.add_parser("bench"); b.add_argument("--n", type=int, default=20); b.set_defaults(fn=cmd_bench)
+    args = p.parse_args(argv)
+    # 讓 --set 可以放在子指令前後
+    args.fn(args)
+
+
+if __name__ == "__main__":
+    main()

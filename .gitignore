@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+# 建出來的索引與紀錄：可由指令重建
+data/index*/
+data/*.jsonl
+eval/results/audit_*.jsonl
+eval/results/*.json
+!eval/results/summary_*.json
+*.gguf

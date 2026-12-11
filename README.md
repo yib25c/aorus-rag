@@ -50,7 +50,7 @@ uv run aorus-rag --set retrieval.use_kv=false eval --label no_kv
 ## 在 Colab 上量測（e5 + llama.cpp + GPU）
 
 ```bash
-!git clone <repo-url> && cd aorus-local-rag && bash scripts/colab_run.sh
+!git clone https://github.com/yib25c/aorus-rag.git && cd aorus-rag && bash scripts/colab_run.sh
 ```
 
 腳本會安裝 CUDA 版 llama-cpp-python，下載 `Qwen2.5-3B-Instruct` 的 Q4_K_M GGUF 與 `multilingual-e5-small`，依序執行：測試、建索引、評測、消融、L3 對照、汙染資料測試、效能量測。

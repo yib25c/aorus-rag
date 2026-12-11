@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 在 Google Colab（GPU 執行階段）跑完整量測：真實 encoder（e5）+ llama.cpp（GPU）。
 # 用法（Colab 儲存格）：
-#   !git clone https://github.com/<你的帳號>/aorus-local-rag.git && cd aorus-local-rag && bash scripts/colab_run.sh
+#   !git clone https://github.com/yib25c/aorus-rag.git && cd aorus-rag && bash scripts/colab_run.sh
 set -euo pipefail
 
 # 1. uv

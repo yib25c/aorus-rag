@@ -16,6 +16,12 @@ uv pip install -p .venv -e ".[embed,crawl]" pytest huggingface_hub
 #    CUDA 12.x（例如 Colab）：用預編譯 wheel。
 #    其他版本（例如 CUDA 13、RTX 50 系列 Blackwell）：預編譯 wheel 會缺 libcudart.so.12 或缺 sm_120 程式碼，
 #    改用本機 nvcc 從原始碼編譯，只編目前這張 GPU 的架構（CUDA_ARCH=native；可改成 120 等）。
+# 每次都把本機 CUDA 函式庫加進搜尋路徑：從原始碼編譯的版本會連結本機的 libcudart（例如 CUDA 13），
+# 用排程系統開新的 shell 執行時，少了這行可能找不到。
+if command -v nvcc >/dev/null 2>&1; then
+  export CUDA_HOME=${CUDA_HOME:-$(dirname "$(dirname "$(command -v nvcc)")")}
+  export LD_LIBRARY_PATH="$CUDA_HOME/lib64:${LD_LIBRARY_PATH:-}"
+fi
 if .venv/bin/python -c "import llama_cpp" 2>/dev/null; then
   echo "llama_cpp 已可用，略過安裝"
 else

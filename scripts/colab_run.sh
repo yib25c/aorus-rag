@@ -12,11 +12,30 @@ export PATH="$HOME/.local/bin:$PATH"
 uv venv .venv
 uv pip install -p .venv -e ".[embed,crawl]" pytest huggingface_hub
 
-# 3. llama.cpp（CUDA）。優先用預編譯 wheel；沒有對應版本時改用原始碼編譯（較久）。
-CUDA_TAG=${CUDA_TAG:-cu124}
-uv pip install -p .venv llama-cpp-python \
-  --extra-index-url "https://abetlen.github.io/llama-cpp-python/whl/${CUDA_TAG}" \
-  || CMAKE_ARGS="-DGGML_CUDA=on" uv pip install -p .venv --no-binary llama-cpp-python llama-cpp-python
+# 3. llama.cpp（CUDA）。已可用就略過。
+#    CUDA 12.x（例如 Colab）：用預編譯 wheel。
+#    其他版本（例如 CUDA 13、RTX 50 系列 Blackwell）：預編譯 wheel 會缺 libcudart.so.12 或缺 sm_120 程式碼，
+#    改用本機 nvcc 從原始碼編譯，只編目前這張 GPU 的架構（CUDA_ARCH=native；可改成 120 等）。
+if .venv/bin/python -c "import llama_cpp" 2>/dev/null; then
+  echo "llama_cpp 已可用，略過安裝"
+else
+  NVCC=$(command -v nvcc || echo /usr/local/cuda/bin/nvcc)
+  CUDA_MAJOR=$("$NVCC" --version 2>/dev/null | sed -n 's/.*release \([0-9]*\)\..*/\1/p')
+  if [ "${CUDA_MAJOR:-}" = "12" ] && [ -z "${FORCE_SOURCE_BUILD:-}" ]; then
+    CUDA_TAG=${CUDA_TAG:-cu124}
+    uv pip install -p .venv llama-cpp-python \
+      --extra-index-url "https://abetlen.github.io/llama-cpp-python/whl/${CUDA_TAG}"
+  else
+    echo "CUDA ${CUDA_MAJOR:-未知}：從原始碼編譯 llama-cpp-python（約 10–20 分鐘）"
+    export CUDA_HOME=${CUDA_HOME:-$(dirname "$(dirname "$NVCC")")}
+    export LD_LIBRARY_PATH="$CUDA_HOME/lib64:${LD_LIBRARY_PATH:-}"
+    CMAKE_ARGS="-DGGML_CUDA=on -DCMAKE_CUDA_ARCHITECTURES=${CUDA_ARCH:-native}" CUDACXX="$NVCC" \
+      uv pip install -p .venv --reinstall --no-cache --no-binary llama-cpp-python llama-cpp-python
+  fi
+fi
+# 安裝後立刻驗證：載入失敗就停在這裡，不要等到評測才失敗
+.venv/bin/python -c "import llama_cpp; print('llama_cpp', llama_cpp.__version__, 'GPU offload:', llama_cpp.llama_supports_gpu_offload())" \
+  || { echo "llama_cpp 無法載入，請檢查 CUDA 版本與 LD_LIBRARY_PATH"; exit 1; }
 
 PY=.venv/bin/aorus-rag
 E5="--set encoder.name=e5"

@@ -4,12 +4,12 @@
 #   !git clone https://github.com/yib25c/aorus-rag.git && cd aorus-rag && bash scripts/colab_run.sh
 set -euo pipefail
 
-# 1. uv
-curl -LsSf https://astral.sh/uv/install.sh | sh
+# 1. uv（已安裝就略過）
 export PATH="$HOME/.local/bin:$PATH"
+command -v uv >/dev/null 2>&1 || curl -LsSf https://astral.sh/uv/install.sh | sh
 
-# 2. 環境與套件（uv 管理）
-uv venv .venv
+# 2. 環境與套件（uv 管理）。.venv 已存在就沿用：不要用 --clear，會把已編譯好的 llama-cpp-python 一起刪掉。
+[ -x .venv/bin/python ] || uv venv .venv
 uv pip install -p .venv -e ".[embed,crawl]" pytest huggingface_hub
 
 # 3. llama.cpp（CUDA）。已可用就略過。

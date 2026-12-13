@@ -141,7 +141,7 @@ class Retriever:
         assert all(mask[i] for i in final), "mask 外的 chunk 進入 context（程式錯誤）"
 
         na = cfg["no_answer"]
-        no_answer = (not kv_hits) and dense_top < na["dense_min"][self.enc_key] and coverage < na["coverage_min"]
+        no_answer = (not kv_hits) and dense_top < na["dense_min"][self.enc_key] and coverage < (na["coverage_min"][self.enc_key] if isinstance(na["coverage_min"], dict) else na["coverage_min"])
 
         # 後處理：依 token 預算（以字元近似）截斷；同欄位的 chunk 保持相鄰
         budget, ctx, used = cfg.get("context_char_budget", 1800), [], 0

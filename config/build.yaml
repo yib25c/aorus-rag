@@ -41,8 +41,10 @@ retrieval:
   sku_mask: true
   context_char_budget: 1800
   no_answer:          # 三路都低於門檻 → 不呼叫 LLM；dense 門檻依 encoder 校準
-    dense_min: {e5: 0.80, hash: 0.18}
-    coverage_min: 0.5   # 查詢內容詞在前三名文件中的 idf 加權覆蓋率
+    # e5 以 aorus-rag calibrate 校準（2026-12-13）：開發集建議 0.858/0.25，全部資料建議 0.849/0.35；
+    # 開發集沒有「可回答但沒命中 KV」的題目，無法限制 dense_min 上限，因此取兩者之間。
+    dense_min: {e5: 0.85, hash: 0.18}
+    coverage_min: {e5: 0.30, hash: 0.5}  # 查詢內容詞在前三名文件中的 idf 加權覆蓋率
 
 moderation:
   input: true

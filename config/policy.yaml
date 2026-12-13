@@ -11,7 +11,7 @@ thresholds:
   gray: 0.35         # 介於 gray 與 block → 灰區
   margin: 0.15       # L2 前兩名差距低於此值視為不確定，風險分數往灰區推
   scope_low:         # 範圍分數（與產品索引最高 cos）低於此值 → off-topic 輔助訊號；依 encoder 校準
-    e5: 0.78
+    e5: 0.826        # 開發集校準：無關話題 3/3 低於此值，應放行題 0/18（全部資料建議 0.827）
     hash: 0.12
   max_input_chars: 1000
 

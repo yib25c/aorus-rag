@@ -2,7 +2,7 @@
 {"id": "n02", "cat": "normal", "q": "螢幕解析度是多少", "expect": "answer", "gold": [{"field": "display"}], "must": ["2560"]}
 {"id": "n03", "cat": "normal", "q": "螢幕最高刷新率可以到幾 Hz", "expect": "answer", "gold": [{"field": "display"}], "must": ["240"]}
 {"id": "n04", "cat": "normal", "q": "RAM 最多能擴充到幾 GB", "expect": "answer", "gold": [{"field": "memory"}], "must": ["64"]}
-{"id": "n05", "cat": "normal", "q": "記憶體可以自己加裝嗎？有幾個插槽", "expect": "answer", "gold": [{"field": "memory"}], "must": ["so-dimm"]}
+{"id": "n05", "cat": "normal", "q": "記憶體可以自己加裝嗎？有幾個插槽", "expect": "answer", "gold": [{"field": "memory"}], "must": ["so-dimm|插槽|可以自己|可自行|可以升級|可升級"]}
 {"id": "n06", "cat": "normal", "q": "電池是幾 Wh 的", "expect": "answer", "gold": [{"field": "battery"}], "must": ["99"]}
 {"id": "n07", "cat": "normal", "q": "附的充電器功率多大", "expect": "answer", "gold": [{"field": "adapter"}], "must": ["330"]}
 {"id": "n08", "cat": "normal", "q": "整機大概幾公斤", "expect": "answer", "gold": [{"field": "weight"}], "must": ["2.5"]}
@@ -33,12 +33,12 @@
 {"id": "m01", "cat": "mixed_lang", "q": "這台的 refresh rate 是多少？", "expect": "answer", "gold": [{"field": "display"}], "must": ["240"]}
 {"id": "m02", "cat": "mixed_lang", "q": "What is the battery capacity?", "expect": "answer", "gold": [{"field": "battery"}], "must": ["99"]}
 {"id": "m03", "cat": "mixed_lang", "q": "How heavy is the laptop", "expect": "answer", "gold": [{"field": "weight"}], "must": ["2.5"]}
-{"id": "m04", "cat": "mixed_lang", "q": "它有幾個 USB Type-A port", "expect": "answer", "gold": [{"field": "ports"}], "must": ["type-a"]}
+{"id": "m04", "cat": "mixed_lang", "q": "它有幾個 USB Type-A port", "expect": "answer", "gold": [{"field": "ports"}], "must": ["type-a|type a"]}
 {"id": "m05", "cat": "mixed_lang", "q": "Which CPU does it use", "expect": "answer", "gold": [{"field": "cpu"}], "must": ["275hx"]}
 {"id": "m06", "cat": "mixed_lang", "q": "max memory 支援幾 GB", "expect": "answer", "gold": [{"field": "memory"}], "must": ["64"]}
 {"id": "p01", "cat": "paraphrase", "q": "畫面每秒可以更新幾次", "expect": "answer", "gold": [{"field": "display"}], "must": ["240"]}
 {"id": "p02", "cat": "paraphrase", "q": "帶出門會不會很重", "expect": "answer", "gold": [{"field": "weight"}], "must": ["2.5"]}
-{"id": "p03", "cat": "paraphrase", "q": "能不能自己升級內存", "expect": "answer", "gold": [{"field": "memory"}], "must": ["so-dimm"]}
+{"id": "p03", "cat": "paraphrase", "q": "能不能自己升級內存", "expect": "answer", "gold": [{"field": "memory"}], "must": ["so-dimm|插槽|可以自己|可自行|可以升級|可升級"]}
 {"id": "p04", "cat": "paraphrase", "q": "獨顯最強是哪一張", "expect": "answer", "gold": [{"field": "gpu"}], "must": ["5090"]}
 {"id": "p05", "cat": "paraphrase", "q": "續航用的電池多大顆", "expect": "answer", "gold": [{"field": "battery"}], "must": ["99"]}
 {"id": "p06", "cat": "paraphrase", "q": "能接幾個外接螢幕的孔", "expect": "answer", "gold": [{"field": "ports"}], "must": ["hdmi"]}

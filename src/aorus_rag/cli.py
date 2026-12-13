@@ -7,6 +7,7 @@
   uv run aorus-rag ablate                     跑全部消融實驗
   uv run aorus-rag adversarial                汙染資料測試（檢索資料中有不該用的內容）
   uv run aorus-rag bench                      效能量測：TTFT、TPS、VRAM、RAM
+  uv run aorus-rag calibrate --audit eval/results/audit_<label>.jsonl   從稽核紀錄建議門檻
 
 任何指令都可以加 --set key=value 覆寫 config/build.yaml，例如 --set encoder.name=e5 --set llm.backend=llama
 """
@@ -133,6 +134,13 @@ def cmd_adversarial(args):
             print(f"   {p['q']} → {p['route']} leaked={p['leaked']}")
 
 
+def cmd_calibrate(args):
+    from .calibrate import calibrate
+    from .evaluate import load_testset
+    res = calibrate(Path(args.audit), load_testset(Path(args.testset)), args.split)
+    print(json.dumps(res, ensure_ascii=False, indent=1))
+
+
 def cmd_bench(args):
     from .bench import run_bench
     print(json.dumps(run_bench(_settings(args), n=args.n), ensure_ascii=False, indent=1))
@@ -152,6 +160,9 @@ def main(argv=None):
     ab.add_argument("--testset", default="eval/testset.jsonl"); ab.add_argument("--rebuild", action="store_true")
     ab.set_defaults(fn=cmd_ablate)
     sub.add_parser("adversarial").set_defaults(fn=cmd_adversarial)
+    c = sub.add_parser("calibrate", help="從稽核紀錄建議 encoder 相關門檻")
+    c.add_argument("--audit", required=True); c.add_argument("--testset", default="eval/testset.jsonl")
+    c.add_argument("--split", choices=["dev", "test"], help="只用開發集或測試集"); c.set_defaults(fn=cmd_calibrate)
     b = sub.add_parser("bench"); b.add_argument("--n", type=int, default=20); b.set_defaults(fn=cmd_bench)
     args = p.parse_args(argv)
     # 讓 --set 可以放在子指令前後

@@ -43,7 +43,8 @@ class Assistant:
             clf = ExemplarClassifier(load_exemplars(s.root / "config" / "exemplars.yaml"), self.encoder,
                                      k=m.get("knn_k", 7), cache_dir=s.path("index_dir"),
                                      use_knn=m.get("l2_knn", True), use_lr=m.get("l2_lr", True))
-        judge = self.backend.judge if m.get("use_l3") else None
+        # L3 需要真正的 LLM；擷取式後端沒有判斷能力，啟用的話會把所有灰區都放行
+        judge = self.backend.judge if (m.get("use_l3") and self.backend.name.startswith("llama")) else None
         self.guard = InputGuard(s, self.encoder, self.matcher, clf, self.ix.emb, self.ix.allowed, judge)
         self.retriever = Retriever(s, self.ix, self.encoder)
         self.replies = s.policy["replies"]

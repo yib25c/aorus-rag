@@ -50,7 +50,7 @@ moderation:
   use_l1: true
   use_l2: true
   use_scope: true
-  use_l3: false       # 灰區 LLM 仲裁（需要 llama 後端）
+  use_l3: true        # 灰區 LLM 仲裁；只在 llama 後端啟用（e5 + llama 實測：誤拒率 18.5%→12.3%，各類攔截率都提高）
   output: true
   knn_k: 7
 

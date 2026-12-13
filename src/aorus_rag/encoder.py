@@ -51,7 +51,8 @@ class E5Encoder:
     def __init__(self, model: str = "intfloat/multilingual-e5-small", device: str = "cpu"):
         from sentence_transformers import SentenceTransformer  # optional extra: embed
         self.model = SentenceTransformer(model, device=device)
-        self.dim = self.model.get_sentence_embedding_dimension()
+        get_dim = getattr(self.model, "get_embedding_dimension", None) or self.model.get_sentence_embedding_dimension
+        self.dim = get_dim()
         self.name = model
 
     def encode(self, texts: list[str], kind: str = "query") -> np.ndarray:

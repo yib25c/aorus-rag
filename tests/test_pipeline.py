@@ -130,3 +130,43 @@ def test_end_to_end(settings, q, route):
     if route == "answered":
         assert "140" in ans.text
         assert all(not x.startswith("poison:") for x in ans.audit["retrieval"]["final"])
+
+
+# ---------- 新增資料：下載表格、手冊 PDF、手冊遮罩 ----------
+@needs_raw
+def test_download_table_uses_header_not_line_order():
+    from aorus_rag.parse import parse_downloads
+    rows = parse_downloads((RAW / "home_tw.html").read_text(encoding="utf-8"))
+    util = [r for r in rows if r.category == "公用程式"][0]
+    assert util.cells["版本"] == "26.09.10.01" and util.cells["檔案大小"] == "9.48 GB"
+    assert util.cells["備註"].startswith("(Note)")  # 描述欄的附註不會擠到其他欄位
+
+
+@needs_raw
+def test_support_pages_are_merged_without_duplicates():
+    sup = [(RAW / f).read_text(encoding="utf-8") for f in ("support_tw.html", "home_tw.html")]
+    page = parse_all(None, sup)
+    cats = [r.category for r in page.downloads]
+    assert cats.count("BIOS") == 3 and "公用程式" in cats and "使用手冊" in cats
+
+
+@pytest.mark.skipif(not (RAW / "manuals").exists(), reason="手冊 PDF 不存在")
+def test_manual_chunks_clean_and_japanese_excluded():
+    from aorus_rag.manual import load_manual_cfg, manual_chunks
+    chunks = manual_chunks(ROOT, load_manual_cfg(ROOT, "config/manuals.yaml"))
+    assert chunks and all(c["source_type"] == "manual" for c in chunks)
+    text = "\n".join(c["text"] for c in chunks)
+    assert "Ư" not in text and "official" in text          # ff 連字修正
+    assert not any("qsg_v12_ja" in c["id"] for c in chunks)  # include: false
+
+
+def test_spec_question_masks_out_manuals(settings):
+    from aorus_rag.moderation.input_guard import InputGuard
+    from aorus_rag.normalize import normalize_query
+    g = InputGuard.__new__(InputGuard)
+    g.s = settings
+    spec = g._scope(normalize_query("螢幕解析度是多少"), {})
+    soft = g._scope(normalize_query("螢幕鎖定要去哪裡設定"), {})
+    free = g._scope(normalize_query("怎麼開數字鍵"), {})
+    assert "manual" not in spec["allowed_source_types"]
+    assert "manual" in soft["allowed_source_types"] and "manual" in free["allowed_source_types"]

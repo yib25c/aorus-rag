@@ -2,14 +2,18 @@
 
 paths:
   raw_spec: data/raw/spec_tw.html
-  raw_support: data/raw/support_tw.html
+  raw_support:                 # 可放多份：支援頁一次只顯示部分分頁，不同時間存的 HTML 互補
+    - data/raw/support_tw.html  # 使用手冊、BIOS
+    - data/raw/home_tw.html     # 產品首頁：BIOS、公用程式（GiMATE 安裝包）
+  manuals: config/manuals.yaml
   index_dir: data/index
   audit_log: data/audit.jsonl
 
 sources:
   spec: true          # 產品規格表
   features: true      # 特色重點（行銷文案）
-  downloads: true     # 使用手冊、BIOS 列表
+  downloads: true     # 使用手冊、BIOS、公用程式列表
+  manuals: true       # GiMATE 使用手冊 PDF（config/manuals.yaml）
 
 chunking:
   footnotes: append   # drop | append

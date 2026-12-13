@@ -21,9 +21,24 @@ fields:
   color: [顏色, 色, color, colour, 外觀顏色]
   bios: [bios, ec, 韌體, firmware]
   manual: [手冊, 說明書, manual, user guide, 使用手冊]
+  utility: [公用程式, 安裝包, 安裝檔, installation package, installer, gimate 下載, 下載 gimate]
 
 # SKU 線索：問題中出現這些詞 → 只保留該 SKU 的差異欄位
 sku_hints:
   BZH: [bzh, "5090"]
   BYH: [byh, "5080"]
   BXH: [bxh, 5070 ti, 5070ti, "5070"]
+
+# 主題線索（不是規格欄位，不做 KV 查找）。
+# manual：GiMATE 軟體、系統設定類的問題。問題對到規格欄位、卻沒有對到這些詞時，
+# 手冊 chunk 不參與檢索（遮罩排除），避免手冊的「螢幕鎖定」「充電模式」混進規格問答。
+# 問題沒有對到任何規格欄位時，手冊照常參與。
+topics:
+  manual: [gimate, coder, 軟體, 應用程式, app, apps, 工具程式, 公用程式, utility, 驅動, driver, live update, 更新中心,
+           模式, mode, 情境, scenario, profile, 設定, setting, settings, 切換,
+           充電模式, 充電上限, charging mode, 電池健康, battery health, 80%, 60%,
+           風扇, fan, smart cooling, 冷卻, ai boost ii, power gear, dgpu, optimus, 獨顯關閉, 省電,
+           ai privacy, 隱私, privacy, 防窺, anti-peeping, 螢幕鎖定, screen lock, 降噪, noise reduction, 收音, 錄音,
+           ai audio, 聲效校準, rgb fusion, 燈光, 燈效, lighting, dynamic lighting,
+           smart usb backup, 備份, backup, 還原, recovery, 原廠設定, factory,
+           hugging face, vs code, vscode, continue, 自動補齊, autocomplete, 離線, offline, 模型, model, chatbot]

@@ -79,10 +79,14 @@ class InputGuard:
             if any(term_in(h, t) for h in hints):
                 sku = k
                 break
+        manual_topic = any(term_in(term, t) for term in self.s.synonyms.get("topics", {}).get("manual", []))
+        types = ["spec_row", "derived", "feature", "download"]
+        if manual_topic or not fields:
+            types.append("manual")  # 規格問題不看手冊；軟體/設定問題或對不到欄位的問題才看
         return {
             "product_id": self.s.policy["product"]["id"],
-            "allowed_source_types": ["spec_row", "derived", "feature", "download"],
-            "field_keys": fields, "sku_hint": sku, "brands": brands,
+            "allowed_source_types": types,
+            "field_keys": fields, "sku_hint": sku, "brands": brands, "manual_topic": manual_topic,
         }
 
     def _l2_risk(self, heads) -> tuple[dict, list[str], bool]:

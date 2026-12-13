@@ -1,0 +1,31 @@
+# 使用手冊 PDF（來源：支援頁「使用手冊」分頁，使用者下載後提供）。
+# include: false 的檔案保留在 data/raw/manuals/，但不進索引。
+# 這幾份是 GiMATE 軟體的通用手冊，不是只寫給 AM6H，所以 chunk 標頭會標「GiMATE 手冊」。
+source_page: https://www.gigabyte.com/tw/Laptop/AORUS-MASTER-16-AM6H/support
+max_chars: 500        # 單一 chunk 上限；以換行切，不切斷句子
+min_chars: 120        # 太短的頁面（目錄、純圖頁）併入下一頁
+docs:
+  - id: gimate_qsg_v11
+    file: data/raw/manuals/GiMATE_Quick_Start_Guide_v1.1.pdf
+    title: GiMATE Quick Start Guide v1.1
+    lang: en+zh-TW
+    date: 2025-06-02
+    include: true
+  - id: gimate_coder_zh
+    file: data/raw/manuals/GiMATE_Coder_User_Guide_zh-TW.pdf
+    title: GiMATE Coder 使用者手冊 v1.0
+    lang: zh-TW
+    date: 2025-10-22
+    include: true
+  - id: gimate_coder_en
+    file: data/raw/manuals/GiMATE_Coder_User_Guide_en.pdf
+    title: GiMATE Coder User Guide v1.0
+    lang: en
+    date: 2025-10-22
+    include: true
+  - id: gimate_qsg_v12_ja
+    file: data/raw/manuals/GiMATE_Quick_Start_Guide_v1.2_ja.pdf
+    title: GiMATE Quick Start Guide v1.2（日本語）
+    lang: ja
+    date: 2025-08-13
+    include: false   # 內容是 v1.1 的日文翻譯；系統只支援繁中與英文，放進來只會重複並增加雜訊

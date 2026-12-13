@@ -12,6 +12,7 @@ dependencies = [
     "scikit-learn>=1.4",
     "opencc-python-reimplemented>=0.1.7",
     "pypinyin>=0.51",
+    "pypdf>=4.0",
 ]
 
 [project.optional-dependencies]

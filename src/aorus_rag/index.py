@@ -17,6 +17,7 @@ from .chunk import make_chunks
 from .config import Settings
 from .encoder import Encoder, make_encoder
 from .kvstore import build_kv
+from .manual import load_manual_cfg, manual_chunks
 from .normalize import normalize_text
 from .parse import parse_all
 from .scan import is_blocking, risk_scan
@@ -57,9 +58,12 @@ def build_index(s: Settings, encoder: Encoder | None = None, extra_chunks: list[
     t0 = time.time()
     p = s.build["paths"]
     spec_html = (s.root / p["raw_spec"]).read_text(encoding="utf-8") if (s.root / p["raw_spec"]).exists() else None
-    sup_html = (s.root / p["raw_support"]).read_text(encoding="utf-8") if (s.root / p["raw_support"]).exists() else None
+    sup_paths = p["raw_support"] if isinstance(p["raw_support"], list) else [p["raw_support"]]
+    sup_html = [(s.root / x).read_text(encoding="utf-8") for x in sup_paths if (s.root / x).exists()]
     page = parse_all(spec_html, sup_html)
     chunks = make_chunks(page, s.build, SOURCE_URLS)
+    if s.build["sources"].get("manuals") and p.get("manuals"):
+        chunks += manual_chunks(s.root, load_manual_cfg(s.root, p["manuals"]))
     chunks += [dict(c) for c in (extra_chunks or [])]
     matcher = BrandMatcher(s.aliases)
     enrich(chunks, s, matcher)

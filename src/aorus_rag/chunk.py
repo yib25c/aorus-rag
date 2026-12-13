@@ -104,7 +104,7 @@ def make_chunks(page: ParsedPage, cfg: dict, urls: dict | None = None) -> list[d
         cats: dict[str, list[str]] = {}
         for row in page.downloads:
             cats.setdefault(row.category, []).append("；".join(f"{k}：{v}" for k, v in row.cells.items()))
-        fk = {"BIOS": "bios", "使用手冊": "manual"}
+        fk = {"BIOS": "bios", "使用手冊": "manual", "公用程式": "utility"}
         for cat, rows in cats.items():
             text = f"{PRODUCT}｜支援與下載｜{cat}（依日期由新到舊）\n" + "\n".join(rows)
             out.append(_chunk(f"download:{fk.get(cat, cat)}", text, field_key=fk.get(cat), section=cat,

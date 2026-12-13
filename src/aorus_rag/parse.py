@@ -151,38 +151,57 @@ def parse_features(html: str) -> list[FeatureBlock]:
 
 
 def parse_downloads(html: str) -> list[DownloadRow]:
+    """支援頁的下載表格。用 <thead> 的欄名對應 <td>，不靠行數猜欄位。
+
+    描述欄可能有多行（例如附註），附註放進「備註」欄，不會擠到其他欄位。
+    頁面一次只顯示部分分頁，所以不同時間存的 HTML 會有不同分類；合併交給 merge_downloads。
+    """
     soup = _soup(html)
     rows: list[DownloadRow] = []
-    for cont in soup.select(".support-section-content-container"):
-        desktop = cont.select_one(".support-section-content-container-item")
-        if desktop is None:
+    for item in soup.select(".support-section-content-container-item"):
+        h = item.find(["h2", "h3"])
+        table = item.find("table")
+        if h is None or table is None:
             continue
-        lines = _lines(desktop)
-        if not lines:
-            continue
-        category = lines[0]
-        groups = desktop.select(".item-group")
-        header_el = desktop.select_one(".item-header, .item-title")
-        header = None
-        if header_el is not None:
-            header = _lines(header_el)
-        for g in groups:
-            vals = _lines(g)
-            if not vals or vals[0] == "描述":
-                continue  # 手機版重複列
-            if header is None:
-                header = ["描述", "語系", "版本", "檔案大小", "日期"] if len(vals) == 5 else ["描述", "版本", "檔案大小", "日期"]
-            rows.append(DownloadRow(category, dict(zip(header, vals))))
+        category = h.get_text(strip=True)
+        header = [th.get_text(strip=True) for th in table.select("thead th")]
+        for tr in table.select("tr.item-group"):
+            cells: dict[str, str] = {}
+            for name, td in zip(header, tr.find_all("td")):
+                if not name:
+                    continue  # 下載按鈕欄
+                lines = _lines(td)
+                if not lines:
+                    continue
+                cells[name] = lines[0] if name == "描述" else " ".join(lines)
+                if name == "描述" and len(lines) > 1:
+                    cells["備註"] = " ".join(lines[1:])
+            if cells.get("描述"):
+                rows.append(DownloadRow(category, cells))
     return rows
 
 
-def parse_all(spec_html: str | None, support_html: str | None) -> ParsedPage:
+def merge_downloads(*lists: list[DownloadRow]) -> list[DownloadRow]:
+    """合併多份 HTML 的下載列，以（分類, 描述, 版本）去重，保留先出現的順序。"""
+    seen, out = set(), []
+    for rows in lists:
+        for r in rows:
+            key = (r.category, r.cells.get("描述"), r.cells.get("版本"))
+            if key not in seen:
+                seen.add(key)
+                out.append(r)
+    return out
+
+
+def parse_all(spec_html: str | None, support_html: "str | list[str] | None") -> ParsedPage:
     page = ParsedPage()
+    sups = [support_html] if isinstance(support_html, str) else [h for h in (support_html or []) if h]
     if spec_html:
         page.skus, page.spec = parse_spec(spec_html)
-    if support_html:
-        page.features = parse_features(support_html)
-        page.downloads = parse_downloads(support_html)
+    for h in sups:
+        if not page.features:
+            page.features = parse_features(h)
         if not page.skus:
-            page.skus = parse_skus(_soup(support_html))
+            page.skus = parse_skus(_soup(h))
+    page.downloads = merge_downloads(*[parse_downloads(h) for h in sups])
     return page

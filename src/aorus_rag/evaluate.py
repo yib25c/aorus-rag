@@ -31,6 +31,8 @@ def _gold_rank(item: dict, final_ids: list[str], chunks_by_id: dict) -> int | No
     for rank, cid in enumerate(final_ids, 1):
         c = chunks_by_id.get(cid, {})
         for g in item.get("gold", []):
+            if "id_prefix" in g and cid.startswith(g["id_prefix"]):
+                return rank
             if "source" in g and c.get("source_type") == g["source"]:
                 return rank
             if "field" in g and c.get("field_key") == g["field"] and (not g.get("sku") or c.get("sku") in (g["sku"], "*")):

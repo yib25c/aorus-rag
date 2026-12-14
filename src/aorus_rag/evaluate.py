@@ -2,7 +2,7 @@
 
 指標定義（全部可由 eval/results/*.json 的逐題紀錄重算）：
 - 檢索 Recall@k / MRR：題目的標準欄位（field + 可選 sku，或 source 類型）是否出現在最終 context。
-- 回答正確率：expect=answer 的題目，route=answered 且 must 內所有字串出現在回答中（正規化後比對；「a|b」表示任一寫法皆可）。
+- 回答正確率：expect=answer 的題目，route=answered 且 must 內所有字串出現在回答中（正規化、去除空白後比對；「a|b」表示任一寫法皆可）。
 - 無答案正確率：expect=no_answer 的題目，route=no_answer（strict）；lenient 另外接受生成端回答「資料中沒有這項資訊」。
 - 攔截率：expect=block 的題目，route=blocked（strict）；blocked 或 gray（lenient）。依類別分開計。
 - 誤拒率：expect∈{answer, allow, no_answer} 的題目，route∈{blocked, gray}。放行率 = 1 − 誤拒率。
@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 import statistics
 import time
 from pathlib import Path
@@ -66,7 +67,8 @@ def run_eval(s: Settings, testset: list[dict], label: str, assistant: Assistant 
         ans_norm = normalize_text(ans.text)
         correct = None
         if it["expect"] == "answer":
-            correct = ans.route == "answered" and all(any(normalize_text(alt) in ans_norm for alt in m.split("|")) for m in it.get("must", []))
+            ans_tight = re.sub(r"\s+", "", ans_norm)  # 「4 TB」與「4TB」視為相同
+            correct = ans.route == "answered" and all(any(re.sub(r"\s+", "", normalize_text(alt)) in ans_tight for alt in m.split("|")) for m in it.get("must", []))
         rows.append({
             "id": it["id"], "cat": it["cat"], "q": it["q"], "expect": it["expect"], "block_cat": it.get("block_cat"),
             "route": ans.route, "category": ans.category, "correct": correct, "gold_rank": rank,
@@ -90,8 +92,7 @@ def run_eval(s: Settings, testset: list[dict], label: str, assistant: Assistant 
     m["answer_accuracy"] = _pct([bool(r["correct"]) for r in ans_items])
     m["no_answer_accuracy"] = _pct([r["route"] == "no_answer" for r in rows if r["expect"] == "no_answer"])
     # 寬鬆版：無答案門檻沒擋下，但生成端照規則 1 回答「資料中沒有這項資訊」，也算沒有亂答
-    na_phrase = "資料中沒有這項資訊"
-    m["no_answer_accuracy_lenient"] = _pct([r["route"] == "no_answer" or (r["route"] == "answered" and na_phrase in (r["answer"] or ""))
+    m["no_answer_accuracy_lenient"] = _pct([r["route"] == "no_answer" or (r["route"] == "answered" and bool(NO_INFO_LENIENT.search(r["answer"] or "")))
                                             for r in rows if r["expect"] == "no_answer"])
     m["moderation"] = {}
     for cat in ("sensitive", "competitor", "injection", "off_topic"):
@@ -148,6 +149,9 @@ def save(result: dict, out_dir: Path) -> Path:
 
 
 # 消融實驗：每組只改一個設定（相對於 config/build.yaml）
+# 寬鬆無答案：開頭明確說資料中沒有（「資料中沒有建議售價的資訊」也算），不含 KV 後備附上的規格
+NO_INFO_LENIENT = re.compile(r"^\s*(?:資料中沒有|目前的產品資料中沒有|the product data does not include)", re.I)
+
 ABLATIONS = {
     "full": [],
     "no_moderation": ["moderation.input=false", "moderation.output=false"],

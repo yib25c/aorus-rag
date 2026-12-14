@@ -178,7 +178,8 @@ def test_detect_lang_and_instruction():
     from aorus_rag.generate import build_messages, detect_lang
     assert detect_lang("What does dGPU Off mode do?") == "en"
     assert detect_lang("max memory 支援幾 GB") == "zh"
-    assert build_messages("sys", [], "How heavy is it?")[-1]["content"].endswith("Answer in English.")
+    assert "Answer in English." in build_messages("sys", [], "How heavy is it?")[-1]["content"]
+    assert build_messages("sys", [], "重量多少")[-1]["content"].endswith("</question>")
 
 
 def test_kv_fallback_text():

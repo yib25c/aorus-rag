@@ -1,9 +1,9 @@
-# AORUS MASTER 16 AM6H 本地 RAG 助手（含內容審查）
+# AORUS MASTER 16 AM6H 本地 RAG 助手
 
 這是一套能在 4 GB VRAM 筆電上執行的本地問答助手。它只回答 GIGABYTE AORUS MASTER 16 AM6H 的產品問題，並擋下敏感議題、競品比較與提示注入。
 
-- RAG 與審查全部用純 Python 實作，不使用 LangChain、LlamaIndex 等框架。
-- 套件由 `uv` 管理，推論引擎為 `llama.cpp`（llama-cpp-python）。
+- RAG 與審查使用純 Python 實作
+- 套件由 `uv` 管理，推論引擎為 `llama.cpp`。
 - 支援繁體中文、英文與中英混合問題。
 
 | 文件 | 內容 |

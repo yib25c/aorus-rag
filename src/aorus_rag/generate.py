@@ -133,9 +133,13 @@ class LlamaCppBackend:
         from llama_cpp import Llama, LlamaGrammar
 
         path = cfg.get("model_path") or hf_hub_download(cfg["repo_id"], cfg["filename"])
+        # KV cache 型別（H7）：f16 為預設；q8_0 / q4_0 需要 flash attention 才能量化 V cache
+        kv = str(cfg.get("kv_type", "f16"))
+        ggml = {"f16": 1, "q4_0": 2, "q8_0": 8}
+        extra = {} if kv == "f16" else {"type_k": ggml[kv], "type_v": ggml[kv], "flash_attn": True}
         self.llm = Llama(model_path=path, n_ctx=cfg["n_ctx"], n_gpu_layers=cfg["n_gpu_layers"],
-                         verbose=False, logits_all=False)
-        self.cfg, self.name = cfg, f"llama.cpp:{cfg['filename']}"
+                         verbose=False, logits_all=False, **extra)
+        self.cfg, self.name = cfg, f"llama.cpp:{cfg['filename']}" + ("" if kv == "f16" else f":kv-{kv}")
         self.grammar = LlamaGrammar.from_string('root ::= [A-E]')
 
     def stream(self, messages: list[dict]) -> Iterator[str]:

@@ -34,6 +34,16 @@ _CJK = re.compile(r"[㐀-鿿]")
 _FB_SPLIT = re.compile(r"\n(?:以下是產品資料中的相關規格原文|不過資料中有以下相關規格|Here is the relevant spec text|However, the product data lists)")
 
 
+_WORD = re.compile(r"[A-Za-z][A-Za-z\-]+")
+
+
+def lang_group(q: str) -> str:
+    if not _CJK.search(q):
+        return "en"
+    words = [w for w in _WORD.findall(q) if not w.isupper() and not re.search(r"\d", w)]
+    return "mixed" if len(words) >= 2 else "zh"
+
+
 def _gold_ids(item: dict, final_ids: list[str], chunks: dict) -> list[bool]:
     return [_gold_rank(item, [cid], chunks) is not None for cid in final_ids]
 
@@ -72,8 +82,18 @@ def compute(run_path: Path, testset_path: Path, chunks_path: Path) -> dict:
         if not _CJK.search(it["q"]):
             lang.append(not _CJK.search(llm_part))
 
+    # H3：語言別。en＝沒有中文字；mixed＝有中文且有 2 個以上英文詞（不含型號類的大寫縮寫與數字）；其餘 zh
+    by_lang: dict[str, list] = {}
+    for qid, r in rows.items():
+        it = items.get(qid)
+        if it is None or it["expect"] != "answer" or not it.get("gold"):
+            continue
+        by_lang.setdefault(lang_group(it["q"]), []).append((r.get("gold_rank") is not None, bool(r.get("correct"))))
+    lang_tbl = {g: {"n": len(v), "recall": _pct([a for a, _ in v]), "acc": _pct([b for _, b in v])} for g, v in sorted(by_lang.items())}
+
     m = json.loads(Path(run_path).read_text(encoding="utf-8"))["metrics"]
     return {
+        "lang": {f"{g}.{k}": v[k] for g, v in lang_tbl.items() for k in ("n", "recall", "acc")},
         "retrieval": {"recall@4": m["retrieval"].get("recall@4"), "mrr": m["retrieval"].get("mrr"),
                       "context_precision": round(100 * sum(prec) / len(prec), 1) if prec else None,
                       "manual_leakage": _pct(leak)},
@@ -87,7 +107,13 @@ def compute(run_path: Path, testset_path: Path, chunks_path: Path) -> dict:
 
 
 def table(results: dict[str, dict]) -> str:
-    keys = [(g, k) for g in ("retrieval", "generation", "refusal") for k in next(iter(results.values()))[g]]
+    groups = ("retrieval", "generation", "refusal", "lang")
+    allk = {}
+    for r in results.values():
+        for g in groups:
+            for k in r.get(g, {}):
+                allk.setdefault((g, k), None)
+    keys = list(allk)
     head = "| 指標 | " + " | ".join(results) + " |\n|---|" + "---|" * len(results)
-    lines = [head] + [f"| {g}.{k} | " + " | ".join(str(r[g][k]) for r in results.values()) + " |" for g, k in keys]
+    lines = [head] + [f"| {g}.{k} | " + " | ".join(str(r.get(g, {}).get(k, "–")) for r in results.values()) + " |" for g, k in keys]
     return "\n".join(lines)

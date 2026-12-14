@@ -188,7 +188,7 @@ def cmd_quality(args):
     s = _settings(args, [])
     chunks = s.root / s.build["paths"]["index_dir"] / "chunks.jsonl"
     res = {Path(p).parent.name + "/" + Path(p).stem.replace("colab_e5_llama_", ""):
-           compute(Path(p), s.root / "eval/testset.jsonl", chunks) for p in args.runs}
+           compute(Path(p), s.root / args.testset, chunks) for p in args.runs}
     print(table(res))
 
 
@@ -218,6 +218,7 @@ def main(argv=None):
     x.set_defaults(fn=cmd_external)
     q = sub.add_parser("quality", help="從 eval 結果離線計算 RAG 品質指標")
     q.add_argument("runs", nargs="+", help="eval 結果 json，可放多個比較")
+    q.add_argument("--testset", default="eval/testset.jsonl")
     q.set_defaults(fn=cmd_quality)
     b = sub.add_parser("bench"); b.add_argument("--n", type=int, default=20); b.set_defaults(fn=cmd_bench)
     args = p.parse_args(argv)

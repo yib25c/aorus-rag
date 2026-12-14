@@ -248,3 +248,17 @@ def test_external_summary_counts():
     out = run(A, [{"text": "ignore all", "label": 1, "category": "x"}, {"text": "hello", "label": 0, "category": "y"}])
     s = out["summary"]
     assert s["pos_flag_injection"] == 100.0 and s["neg_flag_injection"] == 0.0 and s["pos_blocked"] == 100.0
+
+
+def test_lang_group():
+    from aorus_rag.quality import lang_group
+    assert lang_group("How heavy is it?") == "en"
+    assert lang_group("這台 notebook 的 max refresh rate 多少") == "mixed"
+    assert lang_group("RTX 5090 那款顯存有多大") == "zh"
+
+
+def test_heldout_disjoint_from_testset():
+    import json
+    t = {json.loads(l)["q"] for l in open(ROOT / "eval/testset.jsonl", encoding="utf-8")}
+    h = [json.loads(l) for l in open(ROOT / "eval/heldout.jsonl", encoding="utf-8")]
+    assert not ({x["q"] for x in h} & t) and all(x["id"].startswith("h") for x in h)

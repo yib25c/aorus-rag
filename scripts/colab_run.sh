@@ -66,13 +66,22 @@ $PY $E5 $LLM external --sets jailbench_seed,jailbench,deepset --n 1000 --label e
 # 9. 汙染資料測試（有防線 vs 對照組）
 $PY $E5 $LLM adversarial
 
-# 10. 效能：TTFT、TPS、VRAM（本行程峰值）、RAM、審查開銷
+# 10. 效能：TTFT、TPS、VRAM（本行程峰值）、RAM、審查開銷；另量 KV cache 量化（H7）的 VRAM
 $PY $E5 $LLM bench --n 25 | tee eval/results/bench_colab.json
+$PY $E5 $LLM --set llm.kv_type=q8_0 bench --n 25 | tee eval/results/bench_kv_q8.json
+$PY $E5 $LLM --set llm.kv_type=q4_0 bench --n 25 | tee eval/results/bench_kv_q4.json
+
+# 10b. 留出集（H15）：只用最終設定跑一次，不根據結果調參
+$PY $E5 $LLM eval --testset eval/heldout.jsonl --label colab_e5_llama_heldout
 
 # 11. RAG 品質指標（離線，從逐題結果計算）
 $PY $E5 quality eval/results/colab_e5_llama_full.json eval/results/colab_e5_llama_retr_no_adaptive.json \
   eval/results/colab_e5_llama_retr_adaptive_gap.json eval/results/colab_e5_llama_datamark.json \
-  eval/results/colab_e5_llama_no_output_guard.json | tee eval/results/quality.md
+  eval/results/colab_e5_llama_no_output_guard.json eval/results/colab_e5_llama_no_answer_gate_off.json \
+  eval/results/colab_e5_llama_topk_1.json eval/results/colab_e5_llama_topk_3.json eval/results/colab_e5_llama_topk_5.json \
+  eval/results/colab_e5_llama_topk_10.json eval/results/colab_e5_llama_kv_q8.json eval/results/colab_e5_llama_kv_q4.json \
+  eval/results/colab_e5_llama_retr_bm25_only.json eval/results/colab_e5_llama_retr_dense_only.json | tee eval/results/quality.md
+$PY $E5 quality --testset eval/heldout.jsonl eval/results/colab_e5_llama_heldout.json | tee eval/results/quality_heldout.md
 
 nvidia-smi
 echo "完成。結果在 eval/results/：results.csv（彙總）、*.json（逐題）、bench_colab.json（效能）"

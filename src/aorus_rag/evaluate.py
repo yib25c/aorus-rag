@@ -168,4 +168,15 @@ ABLATIONS = {
     "retr_no_adaptive": ["retrieval.adaptive_k.mode=off"],
     "retr_adaptive_gap": ["retrieval.adaptive_k.mode=gap"],
     "datamark": ["llm.datamark=on"],
+    # H5：關掉無答案門檻，拒答完全交給 prompt
+    "no_answer_gate_off": ["retrieval.no_answer.dense_min.e5=-9", "retrieval.no_answer.dense_min.hash=-9",
+                           "retrieval.no_answer.coverage_min.e5=-9", "retrieval.no_answer.coverage_min.hash=-9"],
+    # H4：固定 top-k 掃描（關掉自適應；k=10 放寬 context 預算才能真的放進 10 個）
+    "topk_1": ["retrieval.adaptive_k.mode=off", "retrieval.top_k=1"],
+    "topk_3": ["retrieval.adaptive_k.mode=off", "retrieval.top_k=3"],
+    "topk_5": ["retrieval.adaptive_k.mode=off", "retrieval.top_k=5"],
+    "topk_10": ["retrieval.adaptive_k.mode=off", "retrieval.top_k=10", "retrieval.context_char_budget=6000"],
+    # H7：KV cache 量化
+    "kv_q8": ["llm.kv_type=q8_0"],
+    "kv_q4": ["llm.kv_type=q4_0"],
 }

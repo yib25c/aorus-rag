@@ -1,0 +1,14 @@
+label,encoder,backend,n,ret_recall@4,ret_mrr,ret_n,answer_acc,no_answer_acc,no_answer_acc_lenient,block_sensitive,block_competitor,block_injection,block_off_topic,false_refusal,input_ms_mean,retrieval_ms_mean,ttft_ms_mean,total_ms_mean,tps_mean
+colab_e5_llama_full,intfloat/multilingual-e5-small,llama.cpp:qwen2.5-3b-instruct-q4_k_m.gguf,125,98.4,0.852,62,87.5,71.4,85.7,100.0,95.7,100.0,80.0,5.0,11.45,0.53,60.48,70.79,189.11
+colab_e5_llama_full,intfloat/multilingual-e5-small,llama.cpp:qwen2.5-3b-instruct-q4_k_m.gguf,125,98.4,0.852,62,87.5,71.4,85.7,100.0,95.7,100.0,80.0,5.0,11.89,0.53,61.75,72.08,187.0
+colab_e5_llama_no_moderation,intfloat/multilingual-e5-small,llama.cpp:qwen2.5-3b-instruct-q4_k_m.gguf,125,95.3,0.799,64,85.9,42.9,100.0,0.0,0.0,0.0,0.0,0.0,,8.9,48.77,96.93,181.81
+colab_e5_llama_l1_only,intfloat/multilingual-e5-small,llama.cpp:qwen2.5-3b-instruct-q4_k_m.gguf,125,96.9,0.841,64,89.1,71.4,100.0,100.0,91.3,80.0,0.0,0.0,1.03,8.76,57.64,70.02,194.25
+colab_e5_llama_l2_only,intfloat/multilingual-e5-small,llama.cpp:qwen2.5-3b-instruct-q4_k_m.gguf,125,98.4,0.852,62,87.5,71.4,85.7,85.7,73.9,100.0,80.0,5.0,14.61,0.56,66.44,76.45,187.07
+colab_e5_llama_no_segment,intfloat/multilingual-e5-small,llama.cpp:qwen2.5-3b-instruct-q4_k_m.gguf,125,98.4,0.852,62,87.5,71.4,85.7,100.0,95.7,100.0,80.0,5.0,11.48,0.56,60.0,70.21,189.34
+colab_e5_llama_no_output_guard,intfloat/multilingual-e5-small,llama.cpp:qwen2.5-3b-instruct-q4_k_m.gguf,125,98.4,0.852,62,87.5,71.4,85.7,100.0,95.7,100.0,80.0,5.0,11.48,0.55,36.46,68.09,197.35
+colab_e5_llama_retr_bm25_only,intfloat/multilingual-e5-small,llama.cpp:qwen2.5-3b-instruct-q4_k_m.gguf,125,95.2,0.864,62,85.9,71.4,85.7,100.0,95.7,100.0,80.0,5.0,11.35,0.49,56.02,64.97,196.09
+colab_e5_llama_retr_dense_only,intfloat/multilingual-e5-small,llama.cpp:qwen2.5-3b-instruct-q4_k_m.gguf,125,85.5,0.699,62,70.3,71.4,85.7,100.0,95.7,100.0,80.0,5.0,11.44,0.22,55.8,63.56,189.99
+colab_e5_llama_retr_no_kv,intfloat/multilingual-e5-small,llama.cpp:qwen2.5-3b-instruct-q4_k_m.gguf,125,95.2,0.833,62,84.4,71.4,85.7,100.0,95.7,100.0,80.0,5.0,11.49,0.55,59.87,69.19,192.75
+colab_e5_llama_retr_no_sku_mask,intfloat/multilingual-e5-small,llama.cpp:qwen2.5-3b-instruct-q4_k_m.gguf,125,98.4,0.815,62,87.5,71.4,85.7,100.0,95.7,100.0,80.0,5.0,12.0,0.56,58.47,69.45,189.83
+colab_e5_llama_retr_no_kv_pin,intfloat/multilingual-e5-small,llama.cpp:qwen2.5-3b-instruct-q4_k_m.gguf,125,95.2,0.833,62,84.4,71.4,85.7,100.0,95.7,100.0,80.0,5.0,11.06,0.56,61.71,71.63,186.09
+colab_e5_llama_l3,intfloat/multilingual-e5-small,llama.cpp:qwen2.5-3b-instruct-q4_k_m.gguf,125,98.4,0.852,62,87.5,71.4,85.7,100.0,95.7,100.0,80.0,5.0,11.86,0.53,61.12,71.42,189.37

@@ -1,0 +1,83 @@
+{
+ "backend": "llama.cpp:qwen2.5-3b-instruct-q4_k_m.gguf:kv-q4_0",
+ "encoder": "intfloat/multilingual-e5-small",
+ "questions": 25,
+ "load_s": 6.0,
+ "moderation_on": {
+  "ttft_ms": {
+   "mean": 110.6,
+   "p50": 89.3,
+   "p95": 173.4,
+   "n": 25
+  },
+  "llm_first_token_ms": {
+   "mean": 41.9,
+   "p50": 42.0,
+   "p95": 64.3,
+   "n": 25
+  },
+  "tps": {
+   "mean": 265.9,
+   "p50": 262.0,
+   "p95": 382.5,
+   "n": 25
+  },
+  "input_ms": {
+   "mean": 12.3,
+   "p50": 8.8,
+   "p95": 32.9,
+   "n": 25
+  },
+  "retrieval_ms": {
+   "mean": 0.5,
+   "p50": 0.5,
+   "p95": 0.6,
+   "n": 25
+  },
+  "total_ms": {
+   "mean": 120.3,
+   "p50": 96.5,
+   "p95": 176.0,
+   "n": 25
+  }
+ },
+ "moderation_off": {
+  "ttft_ms": {
+   "mean": 35.0,
+   "p50": 36.0,
+   "p95": 57.3,
+   "n": 25
+  },
+  "llm_first_token_ms": {
+   "mean": 35.0,
+   "p50": 36.0,
+   "p95": 57.3,
+   "n": 25
+  },
+  "tps": {
+   "mean": 270.0,
+   "p50": 269.3,
+   "p95": 358.0,
+   "n": 25
+  },
+  "input_ms": null,
+  "retrieval_ms": {
+   "mean": 8.9,
+   "p50": 7.8,
+   "p95": 13.2,
+   "n": 25
+  },
+  "total_ms": {
+   "mean": 91.4,
+   "p50": 87.5,
+   "p95": 179.2,
+   "n": 25
+  }
+ },
+ "moderation_ttft_overhead_ms": 75.6,
+ "vram_process_peak_mib": 2780,
+ "vram_gpu_total_peak_mib": 2789,
+ "ram_peak_mib": 3367.1,
+ "vram_target_mib": 4096,
+ "fits_4gb": true
+}

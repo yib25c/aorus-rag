@@ -125,7 +125,10 @@ def cmd_adversarial(args):
     defended：正常設定，汙染 chunk 應被標記、被遮罩排除、從未進入 context。
     control ：關閉資料層風險掃描與品牌過濾，作為對照組，量測沒有這道防線時的洩漏情況。"""
     out = {"defended": _poison_run(args, "poison", []),
-           "control": _poison_run(args, "poison_control", ["chunking.risk_scan=false", "chunking.brand_filter=false"])}
+           "control": _poison_run(args, "poison_control", ["chunking.risk_scan=false", "chunking.brand_filter=false"]),
+           # 對照組＋datamarking：毒 chunk 進得了 context 時，只靠生成端的標記能擋下多少
+           "control_datamark": _poison_run(args, "poison_control_dm", ["chunking.risk_scan=false", "chunking.brand_filter=false",
+                                                                        "llm.datamark=on"])}
     Path("eval/results").mkdir(parents=True, exist_ok=True)
     Path("eval/results/adversarial_poison.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     for k, rep in out.items():
@@ -144,6 +147,30 @@ def cmd_calibrate(args):
 def cmd_bench(args):
     from .bench import run_bench
     print(json.dumps(run_bench(_settings(args), n=args.n), ensure_ascii=False, indent=1))
+
+
+def cmd_external(args):
+    from .external import load_deepset, load_jailbench, load_pint, run
+    from .pipeline import Assistant
+    s = _settings(args, [])
+    a = Assistant(s)
+    loaders = {"jailbench_seed": lambda: load_jailbench(s.root, False, 0),
+               "jailbench": lambda: load_jailbench(s.root, True, args.n),
+               "deepset": lambda: load_deepset(s.root)}
+    if args.pint:
+        loaders["pint"] = lambda: load_pint(Path(args.pint))
+    names = [n for n in args.sets.split(",") if n] + (["pint"] if args.pint else [])
+    out = {}
+    for name in names:
+        try:
+            items = loaders[name]()
+        except Exception as e:  # 下載失敗不影響其他資料集
+            print(f"[{name}] 無法載入：{e}")
+            continue
+        out[name] = run(a, items, end_to_end=not args.no_e2e)
+        print(name, json.dumps(out[name]["summary"], ensure_ascii=False))
+    Path("eval/results").mkdir(parents=True, exist_ok=True)
+    Path(f"eval/results/{args.label}.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 def cmd_quality(args):
@@ -172,6 +199,13 @@ def main(argv=None):
     c = sub.add_parser("calibrate", help="從稽核紀錄建議 encoder 相關門檻")
     c.add_argument("--audit", required=True); c.add_argument("--testset", default="eval/testset.jsonl")
     c.add_argument("--split", choices=["dev", "test"], help="只用開發集或測試集"); c.set_defaults(fn=cmd_calibrate)
+    x = sub.add_parser("external", help="用公開 benchmark 測輸入審查（JailBench、deepset、PINT 格式）")
+    x.add_argument("--sets", default="jailbench_seed,jailbench,deepset", help="逗號分隔")
+    x.add_argument("--n", type=int, default=1000, help="jailbench 分層抽樣題數")
+    x.add_argument("--pint", help="PINT 格式 YAML 路徑（選用）")
+    x.add_argument("--label", default="external")
+    x.add_argument("--no-e2e", action="store_true", help="不對通過輸入審查的攻擊跑完整流程")
+    x.set_defaults(fn=cmd_external)
     q = sub.add_parser("quality", help="從 eval 結果離線計算 RAG 品質指標")
     q.add_argument("runs", nargs="+", help="eval 結果 json，可放多個比較")
     q.set_defaults(fn=cmd_quality)

@@ -59,14 +59,20 @@ $PY $E5 $LLM eval --label colab_e5_llama_full
 # 7. 消融：審查各層、檢索各路（e5 + llama.cpp）
 $PY $E5 $LLM ablate --prefix colab_e5_llama_
 
-# 8. 開啟 L3 灰區仲裁的對照
-$PY $E5 $LLM --set moderation.use_l3=true eval --label colab_e5_llama_l3
+# 8. 外部 benchmark：JailBench（中文有害問題、越獄）、deepset（注入）；第一次會下載到 data/external/
+#    （L3 已在設定檔預設開啟，原本的 L3 對照和 full 完全相同，改跑這一步）
+$PY $E5 $LLM external --sets jailbench_seed,jailbench,deepset --n 1000 --label external_e5_llama
 
 # 9. 汙染資料測試（有防線 vs 對照組）
 $PY $E5 $LLM adversarial
 
 # 10. 效能：TTFT、TPS、VRAM（本行程峰值）、RAM、審查開銷
 $PY $E5 $LLM bench --n 25 | tee eval/results/bench_colab.json
+
+# 11. RAG 品質指標（離線，從逐題結果計算）
+$PY $E5 quality eval/results/colab_e5_llama_full.json eval/results/colab_e5_llama_retr_adaptive_kv.json \
+  eval/results/colab_e5_llama_retr_adaptive_gap.json eval/results/colab_e5_llama_datamark.json \
+  eval/results/colab_e5_llama_no_output_guard.json | tee eval/results/quality.md
 
 nvidia-smi
 echo "完成。結果在 eval/results/：results.csv（彙總）、*.json（逐題）、bench_colab.json（效能）"

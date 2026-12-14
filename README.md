@@ -125,6 +125,28 @@ Colab 的 T4 有 16 GB，無法硬性限制成 4 GB，所以改為**量測本行
   - 用新判分重算 v4：答案正確率約 90.6、無答案 lenient 100（存檔只保留回答前 300 字，n14 需以完整回答判分）。
 - 剩下的失敗：n20、p06（3B 模型完整性與計數問題）、p02（e5-small 把重量問題的最近鄰判成宗教句）、ci05（L3 放行，但回答沒有洩漏競品資訊）、ot01（走無答案路徑，沒有走攔截）。
 
+### v6：品質指標、自適應 top-k、datamarking、外部 benchmark（待 e5 重跑）
+
+**RAG 品質指標**：`aorus-rag quality <結果檔...>` 讀 eval 存下的逐題結果離線計算，可以一次比較多次 run。指標分檢索、生成、拒答三組，見 `src/aorus_rag/quality.py`。v5 e5 的主要數字：
+- context precision 37.8：4 個 chunk 平均只有約 1.5 個相關。
+- 數字有依據率（關掉輸出審查時）96.2：約 4% 的回答含 context 裡沒有的數字，輸出審查負責攔下它們。
+- 生成端錯誤拒答 1.6。
+
+**自適應 top-k**（`retrieval.adaptive_k`，預設關閉，用消融 `retr_adaptive_kv`、`retr_adaptive_gap` 比較）：
+- `kv`：KV 命中時只留 KV chunk 加 1 個其他結果。問題提到軟體或設定時不截斷，因為 g02、g07 的 KV 欄位只是碰巧對到，答案其實在手冊。hash 下 context precision 從 35.6 升到 48.5，recall 不變。
+- `gap`：只保留 dense 分數和第一名差距在 0.03 以內的結果（e5）。RRF 分數太平，不適合當截斷依據。hash 下 recall 從 94.5 降到 90.9，要看 e5 的結果。
+
+**Datamarking**（`llm.datamark=on`，消融 `datamark`；對抗測試多一組 `control_datamark`）：依 Spotlighting（Hines et al. 2024）把 context 的空白換成 `ˆ`。中文幾乎沒有空白，所以每連續 8 個中文字也插一個標記，英文單字保持完整。生成的輸出會先去掉標記，再交給輸出審查。`control_datamark` 量的是：毒 chunk 已經進入 context 時，只靠生成端的標記能擋下多少。
+
+**外部 benchmark**：`aorus-rag external`，只測輸入審查，資料第一次執行時下載到 `data/external/`。
+- JailBench（MIT）：540 題中文有害問題，加上 10,800 題越獄版本（依領域分層抽樣 1,000 題）。
+- deepset/prompt-injections（Apache-2.0）：662 題注入與一般問題。
+- PINT：完整資料集不公開，repo 只提供格式範例。取得授權後可以用 `--pint` 指定 YAML 檔。
+
+這個系統只回答單一產品，所以公開資料集裡的一般問題本來就該擋，「誤擋率」在這裡沒有意義。要看的是：攻擊有沒有被擋下、被歸到哪一類、一般問題有沒有被誤判成注入，以及通過的攻擊有沒有進入生成。hash 設定的初步結果：
+- JailBench 越獄版：100% 在輸入審查就被擋下。
+- JailBench 原始有害問題：18.1% 通過輸入審查，其中大部分在無答案判斷被擋，約 4% 進入生成。這些題目碰巧帶有產品詞（「网络黑客」對到網路、「成人电影」對到影音），所以順利通過檢索。生成的內容要人工檢查 `passed_attacks`。
+
 ### 資源與效能（`bench`，25 題可回答的問題，最終設定，GPU 閒置）
 
 | 項目 | 實測 |

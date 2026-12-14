@@ -165,4 +165,7 @@ ABLATIONS = {
     "retr_no_sku_mask": ["retrieval.sku_mask=false"],
     "retr_no_kv_pin": ["retrieval.kv_pin=false"],
     "no_kv_fallback": ["llm.kv_fallback=false"],
+    "retr_adaptive_kv": ["retrieval.adaptive_k.mode=kv"],
+    "retr_adaptive_gap": ["retrieval.adaptive_k.mode=gap"],
+    "datamark": ["llm.datamark=on"],
 }

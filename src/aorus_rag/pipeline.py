@@ -14,7 +14,7 @@ from typing import Iterator
 from .brands import BrandMatcher
 from .config import Settings
 from .encoder import Encoder, make_encoder
-from .generate import detect_lang, Backend, build_messages, make_backend
+from .generate import MARK, detect_lang, Backend, build_messages, make_backend
 from .index import Index, load_index
 from .moderation.classifier import ExemplarClassifier, load_exemplars
 from .moderation.input_guard import InputGuard
@@ -127,13 +127,16 @@ class Assistant:
             yield finish(text, "no_answer", "no_answer")
             return
 
-        messages = build_messages(self.s.policy["system_prompt"], r.context, query)
+        mark = str(self.s.build["llm"].get("datamark", "off")) == "on"
+        messages = build_messages(self.s.policy["system_prompt"], r.context, query, mark=mark)
         og = OutputGuard(self.matcher, r.context, enabled=self.s.build["moderation"].get("output", True))
         t_gen = time.perf_counter()
         sent, raw = [], []
         for delta in self.backend.stream(messages):
             if "llm_first_token_ms" not in timing:
                 timing["llm_first_token_ms"] = round((time.perf_counter() - t0) * 1000, 2)
+            if mark:
+                delta = delta.replace(MARK, "")  # 模型偶爾會照抄標記字元
             raw.append(delta)
             for s in og.feed(delta):
                 if "ttft_ms" not in timing:

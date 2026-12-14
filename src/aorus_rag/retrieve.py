@@ -97,6 +97,38 @@ class Retriever:
                         out.append(i)
         return out
 
+    def _adaptive_cut(self, final: list[int], kv_hits: list[int], sims, dense_top: float, audit: dict,
+                      scope: dict | None = None) -> list[int]:
+        """自適應 top-k：固定 k=4 時，大部分規格題只有 1 個欄位相關，其餘是雜訊（context precision 約 38%）。
+        - kv  ：KV 命中時，只留 KV chunk ＋ kv_extra 個其他結果；沒命中照舊。
+        - gap ：保留 dense 分數與第一名差距在 delta 以內的結果（RRF 分數太平，不適合當截斷依據）；KV chunk 一律保留。
+        兩種模式都至少保留 min_k 個。"""
+        a = self.cfg.get("adaptive_k") or {}
+        mode = a.get("mode", "off")
+        if mode == "off" or not final:
+            return final
+        min_k = a.get("min_k", 2)
+        kv = set(kv_hits)
+        if mode == "kv":
+            # 只截純規格題：問題提到軟體/設定（手冊參與檢索）時，KV 欄位可能只是碰巧對到（g02 電池、g07 鏡頭），答案在手冊
+            if not kv or "manual" in ((scope or {}).get("allowed_source_types") or []):
+                return final
+            extra = [i for i in final if i not in kv][: a.get("kv_extra", 1)]
+            out = [i for i in final if i in kv] + extra
+        elif mode == "gap" and sims is not None:
+            delta = a.get("gap_delta", {}).get(self.enc_key, 0.03)
+            out = [i for i in final if i in kv or (np.isfinite(sims[i]) and sims[i] >= dense_top - delta)]
+        else:
+            return final
+        for i in final:  # 補到 min_k
+            if len(out) >= min_k:
+                break
+            if i not in out:
+                out.append(i)
+        out = [i for i in final if i in set(out)]  # 保持原本順序
+        audit["adaptive_k"] = {"mode": mode, "before": len(final), "after": len(out)}
+        return out
+
     def search(self, query_norm: str, scope: dict, query_vec: np.ndarray | None = None) -> Retrieval:
         t0 = time.perf_counter()
         cfg = self.cfg
@@ -119,7 +151,7 @@ class Retriever:
             coverage = self.coverage(q_tokens, order[:3])
             audit["bm25"] = [(self.ix.chunks[i]["id"], round(float(sc[i]), 3)) for i in order[:top_k]]
 
-        dense_top = 0.0
+        dense_top, dense_sims = 0.0, None
         if cfg.get("use_dense", True):
             q = query_vec if query_vec is not None else self.encoder.encode([query_norm], kind="query")[0]
             sims = self.ix.emb @ q
@@ -127,6 +159,7 @@ class Retriever:
             order = [int(i) for i in np.argsort(-sims) if np.isfinite(sims[i])][: top_k * 3]
             rank_lists.append(order)
             dense_top = float(sims[order[0]]) if order else 0.0
+            dense_sims = sims
             audit["dense"] = [(self.ix.chunks[i]["id"], round(float(sims[i]), 3)) for i in order[:top_k]]
 
         fused = rrf(rank_lists, cfg.get("rrf_k", 60))
@@ -138,6 +171,7 @@ class Retriever:
             if i not in final:
                 final.append(i)
         final = final[: max(top_k, len(kv_hits))]
+        final = self._adaptive_cut(final, kv_hits, dense_sims, dense_top, audit, scope)
         assert all(mask[i] for i in final), "mask 外的 chunk 進入 context（程式錯誤）"
 
         na = cfg["no_answer"]

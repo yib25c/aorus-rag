@@ -11,3 +11,4 @@ eval/results/*.json
 !eval/results/summary_*.json
 *.gguf
 eval/results/results.csv
+data/external/

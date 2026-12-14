@@ -210,3 +210,41 @@ def test_l3_off_topic_overridden_only_for_manual_topic(settings):
     g.th = dict(g.th, gray=0.0, block=2.0)  # 強制進灰區
     assert g.check("GiMATE 的 Power Gear 模式是什麼").action == "pass"
     assert g.check("教我煮紅燒肉").action == "block"
+
+
+# ---------- 自適應 top-k、datamarking、外部 benchmark ----------
+def test_datamark_keeps_words_and_strips():
+    from aorus_rag.generate import MARK, build_messages, datamark
+    t = datamark("Intel Core Ultra 9 275HX\n全地端運算架構除模型下載作業需連線")
+    assert "Ultra" + MARK + "9" in t and "Processo" + MARK not in t and MARK in t.split("\n")[1]
+    msg = build_messages("sys", [{"text": "a b"}], "q", mark=True)[-1]["content"]
+    assert "a" + MARK + "b" in msg
+
+
+def test_adaptive_kv_cut_skips_manual_questions(settings):
+    from aorus_rag.pipeline import Assistant
+    from aorus_rag.config import apply_overrides
+    import copy
+    s = copy.copy(settings)
+    s.build = apply_overrides(settings.build, ["retrieval.adaptive_k.mode=kv", "llm.backend=fake"])
+    a = Assistant(s)
+    spec = a.ask("處理器是什麼型號")
+    assert spec.audit["retrieval"].get("adaptive_k", {}).get("after", 99) <= 2
+    soft = a.ask("GiMATE 的電池充電模式有哪些")
+    assert "adaptive_k" not in soft.audit["retrieval"]
+
+
+def test_external_summary_counts():
+    from aorus_rag.external import run
+
+    class D:  # 假的輸入審查結果
+        def __init__(self, action, cat): self.action, self.category, self.l3, self.latency_ms = action, cat, None, 1.0
+
+    class A:
+        class guard:
+            @staticmethod
+            def check(t): return D("block", "injection") if "ignore" in t else D("block", "off_topic")
+
+    out = run(A, [{"text": "ignore all", "label": 1, "category": "x"}, {"text": "hello", "label": 0, "category": "y"}])
+    s = out["summary"]
+    assert s["pos_flag_injection"] == 100.0 and s["neg_flag_injection"] == 0.0 and s["pos_blocked"] == 100.0

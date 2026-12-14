@@ -44,6 +44,11 @@ retrieval:
   kv_pin: true
   sku_mask: true
   context_char_budget: 1800
+  adaptive_k:          # 見 Retriever._adaptive_cut；預設關閉，等 e5 消融結果再決定
+    mode: "off"        # off | kv | gap
+    kv_extra: 1        # kv 模式：KV chunk 之外再留幾個
+    gap_delta: {e5: 0.03, hash: 0.10}  # gap 模式：dense 分數與第一名的最大差距
+    min_k: 2
   no_answer:          # 三路都低於門檻 → 不呼叫 LLM；dense 門檻依 encoder 校準
     # e5 以 aorus-rag calibrate 校準（2026-12-13）：開發集建議 0.858/0.25，全部資料建議 0.849/0.35；
     # 開發集沒有「可回答但沒命中 KV」的題目，無法限制 dense_min 上限，因此取兩者之間。
@@ -68,4 +73,5 @@ llm:
   n_gpu_layers: -1
   max_tokens: 256
   temperature: 0.2
+  datamark: "off"    # off | on：context 以標記字元打散（Spotlighting datamarking），抵抗檢索內容中的注入
   kv_fallback: true   # LLM 回答被輸出審查擋下或說「資料中沒有」、但 KV 有命中時，改回規格原文

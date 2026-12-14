@@ -68,3 +68,4 @@ llm:
   n_gpu_layers: -1
   max_tokens: 256
   temperature: 0.2
+  kv_fallback: true   # LLM 回答被輸出審查擋下或說「資料中沒有」、但 KV 有命中時，改回規格原文

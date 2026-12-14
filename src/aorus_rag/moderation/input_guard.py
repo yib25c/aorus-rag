@@ -181,6 +181,11 @@ class InputGuard:
             l3 = self.judge(v.normal)
             if l3["label"] == "ok":
                 action, category = "pass", None
+            elif l3["label"] == "off_topic" and self._manual_topic(v.normal):
+                # 問題明確提到產品軟體或設定（topics.manual），「無關」的判斷與此矛盾；
+                # 3B 模型不認得 GiMATE 的功能名稱。只推翻「無關」，競品、敏感、注入的判斷照舊。
+                action, category = "pass", None
+                l3["overridden"] = "manual_topic"
             else:
                 action, category = "block", l3["label"]
 

@@ -71,7 +71,12 @@ def manual_chunks(root: Path, cfg: dict) -> list[dict]:
                 continue
             carry, carry_from = [], None
             page_lbl = f"第 {start} 頁" if start == no else f"第 {start}-{no} 頁"
-            for j, part in enumerate(_split_lines(lines, max_chars)):
+            parts = _split_lines(lines, max_chars)
+            if len(parts) > 1 and len(parts[-1]) < min_chars:
+                # 太短的殘尾（例如只有「解除安裝：…移除。」）會以低資訊量佔掉 top-k，併回前一段
+                tail = parts.pop()
+                parts[-1] += "\n" + tail
+            for j, part in enumerate(parts):
                 out.append(dict(
                     id=f"manual:{d['id']}:p{start}:{j}",
                     text=f"GiMATE 手冊｜{d['title']}｜{page_lbl}\n{part}",

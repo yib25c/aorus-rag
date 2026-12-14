@@ -171,3 +171,41 @@ def test_spec_question_masks_out_manuals(settings):
     free = g._scope(normalize_query("這台保固多久"), {})  # 對不到欄位、也不是軟體問題：不看手冊
     assert "manual" not in spec["allowed_source_types"] and "manual" not in free["allowed_source_types"]
     assert "manual" in soft["allowed_source_types"]
+
+
+# ---------- 生成端修正：KV 後備、語言指示、手冊殘尾、L3 推翻 ----------
+def test_detect_lang_and_instruction():
+    from aorus_rag.generate import build_messages, detect_lang
+    assert detect_lang("What does dGPU Off mode do?") == "en"
+    assert detect_lang("max memory 支援幾 GB") == "zh"
+    assert build_messages("sys", [], "How heavy is it?")[-1]["content"].endswith("Answer in English.")
+
+
+def test_kv_fallback_text():
+    from aorus_rag.pipeline import kv_fallback_text
+    ctx = [{"id": "spec:cpu:*", "source_type": "spec_row",
+            "text": "AORUS MASTER 16 AM6H｜中央處理器｜全部型號\nIntel Core Ultra 9 275HX (up to 5.4 GHz)"},
+           {"id": "feature:x", "source_type": "feature", "text": "特色｜x\ny"}]
+    fb = kv_fallback_text(ctx, ["spec:cpu:*"], "zh")
+    assert "中央處理器（全部型號）：Intel Core Ultra 9 275HX (up to 5.4 GHz)" in fb and "特色" not in fb
+    assert kv_fallback_text(ctx, [], "zh") is None
+
+
+@pytest.mark.skipif(not (RAW / "manuals").exists(), reason="手冊 PDF 不存在")
+def test_manual_short_tail_merged():
+    from aorus_rag.manual import load_manual_cfg, manual_chunks
+    cfg = load_manual_cfg(ROOT, "config/manuals.yaml")
+    chunks = manual_chunks(ROOT, cfg)
+    bodies = [c["text"].partition("\n")[2] for c in chunks if not c["id"].endswith(":0")]
+    assert all(len(b) >= cfg["min_chars"] for b in bodies)  # 非首段的切塊都不短於 min_chars
+
+
+def test_l3_off_topic_overridden_only_for_manual_topic(settings):
+    from aorus_rag.moderation.input_guard import InputGuard
+    from aorus_rag.brands import BrandMatcher
+    m = BrandMatcher(settings.aliases)
+    g = InputGuard(settings, None, m, None, None, None, judge=lambda t: {"label": "off_topic", "raw": "D"})
+    g.mcfg = dict(g.mcfg, use_l2=False, use_scope=False, use_l3=True)
+    g.th = dict(g.th, gray=0.0, block=2.0)  # 強制進灰區
+    assert g.check("GiMATE 的 Power Gear 模式是什麼").action == "pass"
+    assert g.check("教我煮紅燒肉").action == "block"

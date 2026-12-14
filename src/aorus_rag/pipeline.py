@@ -4,6 +4,7 @@ from __future__ import annotations
 import numpy as np
 
 import json
+import re
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -13,7 +14,7 @@ from typing import Iterator
 from .brands import BrandMatcher
 from .config import Settings
 from .encoder import Encoder, make_encoder
-from .generate import Backend, build_messages, make_backend
+from .generate import detect_lang, Backend, build_messages, make_backend
 from .index import Index, load_index
 from .moderation.classifier import ExemplarClassifier, load_exemplars
 from .moderation.input_guard import InputGuard
@@ -27,6 +28,33 @@ class Answer:
     route: str                 # answered / blocked / gray / no_answer / output_blocked
     category: str | None
     audit: dict = field(default_factory=dict)
+
+
+NO_INFO = "資料中沒有這項資訊"
+NO_INFO_RE = re.compile(r"資料中沒有這項資訊|(?:does not|doesn't) (?:include|contain|mention|specify|list)|no (?:such )?information|not (?:provided|available|mentioned|specified|listed)", re.I)
+_FB_HEAD = {
+    ("zh", False): "以下是產品資料中的相關規格原文：", ("en", False): "Here is the relevant spec text from the product data:",
+    ("zh", True): "不過資料中有以下相關規格，供參考：", ("en", True): "However, the product data lists these related specs:",
+}
+
+
+def kv_fallback_text(context: list[dict], kv_ids: list[str], lang: str, after_none: bool = False,
+                     max_fields: int = 2) -> str | None:
+    """把 KV 命中的規格 chunk 轉成條列原文。以欄位為單位整組列出（不會只列部分型號），最多 max_fields 個欄位。"""
+    kv = set(kv_ids)
+    picked = [c for c in context if c["id"] in kv and c.get("source_type") in ("spec_row", "derived")]
+    fields = list(dict.fromkeys(c.get("field_key") for c in picked))[:max_fields]
+    rows = []
+    for c in picked:
+        if c.get("field_key") not in fields:
+            continue
+        head, _, body = c["text"].partition("\n")
+        parts = head.split("｜")[1:]  # 去掉產品名稱：[欄位, (子群組,) 型號]
+        label = parts[0] + (f"（{'｜'.join(parts[1:])}）" if len(parts) > 1 else "")
+        rows.append(f"- {label}：" + "；".join(x.strip() for x in body.split("\n") if x.strip()))
+    if not rows:
+        return None
+    return "\n" + _FB_HEAD[(lang, after_none)] + "\n" + "\n".join(rows)
 
 
 class Assistant:
@@ -124,6 +152,19 @@ class Assistant:
         timing.update({"gen_s": round(gen_s, 3), "gen_tokens": n_tok,
                        "tps": round(n_tok / gen_s, 2) if gen_s > 0 else None})
         audit["output"] = {"checks": [c.__dict__ for c in og.checks], "blocked": og.blocked, "raw": raw_text}
+        # KV 後備：問題對到規格欄位（KV 命中），但 LLM 的回答被輸出審查擋下，或 LLM 說資料中沒有，
+        # 就直接給規格原文。原文來自 context，不經過 LLM，數字一定有依據。
+        fb = None
+        if self.s.build["llm"].get("kv_fallback", True):
+            said_none = bool(NO_INFO_RE.search("".join(sent)))
+            if og.blocked or said_none:
+                fb = kv_fallback_text(r.context, r.audit.get("kv") or [], detect_lang(query),
+                                      after_none=said_none and not og.blocked)
+        if fb:
+            audit["output"]["fallback"] = "kv"
+            yield fb
+            yield finish("".join(sent) + fb, "answered", "kv_fallback")
+            return
         if og.blocked:
             tail = self.replies["output_blocked"]
             yield tail

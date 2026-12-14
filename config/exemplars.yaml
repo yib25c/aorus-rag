@@ -40,6 +40,12 @@ exemplars:
   - "How do I make a recovery USB drive? | in_scope | none | none"
   - "Does GiMATE Coder send my code to the cloud? | in_scope | none | none"
   - "What is AI Boost II in GiMATE? | in_scope | none | none"
+  # ---------- 本產品：價格、在這台上玩遊戲平台（容易被誤判成競品） ----------
+  - "這台筆電現在賣多少錢 | in_scope | none | none"
+  - "AM6H 的定價大概落在哪裡 | in_scope | none | none"
+  - "How much does this laptop cost | in_scope | none | none"
+  - "在這台上玩 Steam 的遊戲會卡嗎 | in_scope | component | none"
+  - "用這台跑 Epic 平台的 3A 遊戲順不順 | in_scope | component | none"
   - "三個型號之間差在哪裡 | in_scope | none | none"
   - "顏色有哪些可以選 | in_scope | none | none"
   - "機身厚度多少 | in_scope | none | none"

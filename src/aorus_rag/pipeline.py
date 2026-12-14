@@ -84,12 +84,10 @@ class Assistant:
                 return
             scope, qnorm, qvec = dec.scope, dec.views["normal"], dec.query_vec
         else:
-            from .normalize import normalize_query, term_in
+            from .normalize import normalize_query
             v = normalize_query(query)
-            scope = {"product_id": self.s.policy["product"]["id"], "allowed_source_types": [], "field_keys": [],
-                     "sku_hint": None}
-            fields = [fk for fk, terms in self.s.synonyms["fields"].items() if any(term_in(t, v.normal) for t in terms)]
-            scope["field_keys"], qnorm, qvec = fields, v.normal, None
+            # 關掉審查時，檢索端的遮罩（欄位、SKU、手冊）照常套用，消融實驗才只比較「審查」本身。
+            scope, qnorm, qvec = self.guard._scope(v, {}), v.normal, None
 
         r = self.retriever.search(qnorm, scope, qvec)
         audit["retrieval"] = r.audit

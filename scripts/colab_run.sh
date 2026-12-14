@@ -68,7 +68,7 @@ $PY $E5 $LLM adversarial
 
 # 10. 效能：TTFT、TPS、VRAM（本行程峰值）、RAM、審查開銷；另量 KV cache 量化（H7）的 VRAM
 $PY $E5 $LLM bench --n 25 | tee eval/results/bench_colab.json
-$PY $E5 $LLM --set llm.kv_type=q8_0 bench --n 25 | tee eval/results/bench_kv_q8.json
+$PY $E5 $LLM --set llm.kv_type=f16 bench --n 25 | tee eval/results/bench_kv_f16.json
 $PY $E5 $LLM --set llm.kv_type=q4_0 bench --n 25 | tee eval/results/bench_kv_q4.json
 
 # 10b. 留出集（H15）：只用最終設定跑一次，不根據結果調參
@@ -79,7 +79,7 @@ $PY $E5 quality eval/results/colab_e5_llama_full.json eval/results/colab_e5_llam
   eval/results/colab_e5_llama_retr_adaptive_gap.json eval/results/colab_e5_llama_datamark.json \
   eval/results/colab_e5_llama_no_output_guard.json eval/results/colab_e5_llama_no_answer_gate_off.json \
   eval/results/colab_e5_llama_topk_1.json eval/results/colab_e5_llama_topk_3.json eval/results/colab_e5_llama_topk_5.json \
-  eval/results/colab_e5_llama_topk_10.json eval/results/colab_e5_llama_kv_q8.json eval/results/colab_e5_llama_kv_q4.json \
+  eval/results/colab_e5_llama_topk_10.json eval/results/colab_e5_llama_kv_f16.json eval/results/colab_e5_llama_kv_q4.json \
   eval/results/colab_e5_llama_retr_bm25_only.json eval/results/colab_e5_llama_retr_dense_only.json | tee eval/results/quality.md
 $PY $E5 quality --testset eval/heldout.jsonl eval/results/colab_e5_llama_heldout.json | tee eval/results/quality_heldout.md
 

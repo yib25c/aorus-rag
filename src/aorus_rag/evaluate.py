@@ -177,6 +177,6 @@ ABLATIONS = {
     "topk_5": ["retrieval.adaptive_k.mode=off", "retrieval.top_k=5"],
     "topk_10": ["retrieval.adaptive_k.mode=off", "retrieval.top_k=10", "retrieval.context_char_budget=6000"],
     # H7：KV cache 量化
-    "kv_q8": ["llm.kv_type=q8_0"],
+    "kv_f16": ["llm.kv_type=f16"],
     "kv_q4": ["llm.kv_type=q4_0"],
 }

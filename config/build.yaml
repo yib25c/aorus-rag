@@ -75,6 +75,7 @@ llm:
   n_gpu_layers: -1
   max_tokens: 256
   temperature: 0.2
-  kv_type: f16       # f16 | q8_0 | q4_0：KV cache 量化（H7）
+  # v7（125 題）：q8_0 正確率 95.3 不變、VRAM 2,982 → 2,816 MiB；q4_0 正確率掉到 76.6，不採用
+  kv_type: q8_0      # f16 | q8_0 | q4_0：KV cache 量化（H7）
   datamark: "off"    # off | on：context 以標記字元打散（Spotlighting datamarking），抵抗檢索內容中的注入
   kv_fallback: true   # LLM 回答被輸出審查擋下或說「資料中沒有」、但 KV 有命中時，改回規格原文

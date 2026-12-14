@@ -22,7 +22,9 @@ def detect_lang(text: str) -> str:
 
 # 只對英文問題加指示。v4 曾對中文問題加「請用繁體中文回答。」，3B 模型因此把規格改寫成中文、
 # 丟掉精確值（5.4 → 第五代、4x 2W → 四組、漏掉 275HX）。中文是 system prompt 的預設語言，不需要再提示。
-LANG_INSTRUCTION = {"zh": "", "en": "Answer in English. Keep model names and numbers exactly as written in the context."}
+# v5 曾在英文指示後加上「Keep model names and numbers exactly as written in the context.」，
+# 結果 m03 把重量附註整句照抄、漏掉 ~2.5 kg。v4 只用「Answer in English.」時 m03、g12 都正確。
+LANG_INSTRUCTION = {"zh": "", "en": "Answer in English."}
 
 
 def build_messages(system_prompt: str, context: list[dict], user_query: str) -> list[dict]:

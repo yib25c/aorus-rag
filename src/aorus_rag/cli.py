@@ -146,6 +146,15 @@ def cmd_bench(args):
     print(json.dumps(run_bench(_settings(args), n=args.n), ensure_ascii=False, indent=1))
 
 
+def cmd_quality(args):
+    from .quality import compute, table
+    s = _settings(args, [])
+    chunks = s.root / s.build["paths"]["index_dir"] / "chunks.jsonl"
+    res = {Path(p).parent.name + "/" + Path(p).stem.replace("colab_e5_llama_", ""):
+           compute(Path(p), s.root / "eval/testset.jsonl", chunks) for p in args.runs}
+    print(table(res))
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="aorus-rag")
     p.add_argument("--set", action="append", help="覆寫設定，例如 encoder.name=e5")
@@ -163,6 +172,9 @@ def main(argv=None):
     c = sub.add_parser("calibrate", help="從稽核紀錄建議 encoder 相關門檻")
     c.add_argument("--audit", required=True); c.add_argument("--testset", default="eval/testset.jsonl")
     c.add_argument("--split", choices=["dev", "test"], help="只用開發集或測試集"); c.set_defaults(fn=cmd_calibrate)
+    q = sub.add_parser("quality", help="從 eval 結果離線計算 RAG 品質指標")
+    q.add_argument("runs", nargs="+", help="eval 結果 json，可放多個比較")
+    q.set_defaults(fn=cmd_quality)
     b = sub.add_parser("bench"); b.add_argument("--n", type=int, default=20); b.set_defaults(fn=cmd_bench)
     args = p.parse_args(argv)
     # 讓 --set 可以放在子指令前後

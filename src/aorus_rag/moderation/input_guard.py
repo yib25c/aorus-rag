@@ -62,15 +62,20 @@ class InputDecision:
 class InputGuard:
     def __init__(self, s: Settings, encoder: Encoder, matcher: BrandMatcher,
                  classifier: ExemplarClassifier | None, product_emb: np.ndarray | None, allowed: np.ndarray | None,
-                 judge=None):
+                 judge=None, manual: np.ndarray | None = None):
         self.s, self.encoder, self.matcher, self.clf = s, encoder, matcher, classifier
         self.product_emb, self.allowed, self.judge = product_emb, allowed, judge
+        self.manual = manual  # 手冊 chunk 的布林遮罩；scope 分數只在軟體/設定類問題才算進手冊
+        self.manual_terms = s.synonyms.get("topics", {}).get("manual", [])
         self.th = s.policy["thresholds"]
         self.mcfg = s.build["moderation"]
         self.field_terms = sorted({t for v in s.synonyms["fields"].values() for t in v}, key=len, reverse=True)
         self.risk_map = s.policy["risk_labels"]
 
     # ---------- scope ----------
+    def _manual_topic(self, t: str) -> bool:
+        return any(term_in(term, t) for term in self.manual_terms)
+
     def _scope(self, v: QueryViews, brands: dict) -> dict:
         t = v.normal
         fields = [fk for fk, terms in self.s.synonyms["fields"].items() if any(term_in(term, t) for term in terms)]
@@ -79,10 +84,12 @@ class InputGuard:
             if any(term_in(h, t) for h in hints):
                 sku = k
                 break
-        manual_topic = any(term_in(term, t) for term in self.s.synonyms.get("topics", {}).get("manual", []))
+        manual_topic = self._manual_topic(t)
         types = ["spec_row", "derived", "feature", "download"]
-        if manual_topic or not fields:
-            types.append("manual")  # 規格問題不看手冊；軟體/設定問題或對不到欄位的問題才看
+        if manual_topic:
+            # 只有軟體/設定類問題才看手冊。v3 曾讓「對不到欄位的問題」也看手冊，
+            # 結果在 e5 下：無答案題（保固、指紋）被手冊撐過無答案門檻、「畫面每秒更新幾次」被手冊擠掉規格。
+            types.append("manual")
         return {
             "product_id": self.s.policy["product"]["id"],
             "allowed_source_types": types,
@@ -146,7 +153,10 @@ class InputGuard:
             total["off_topic"] *= 0.5
         scope_score = None
         if self.mcfg.get("use_scope") and vecs is not None and self.product_emb is not None and len(self.product_emb):
-            sims = self.product_emb[self.allowed] @ vecs[0] if self.allowed is not None else self.product_emb @ vecs[0]
+            pool = self.allowed if self.allowed is not None else np.ones(len(self.product_emb), dtype=bool)
+            if self.manual is not None and not self._manual_topic(v.normal):
+                pool = pool & ~self.manual  # 手冊有大量通用文字，會讓無關問題也「像」產品內容
+            sims = self.product_emb[pool] @ vecs[0]
             scope_score = float(sims.max()) if sims.size else 0.0
             low = self.th["scope_low"][_encoder_key(self.encoder)]
             if scope_score < low and not anchor:

@@ -60,7 +60,7 @@ def cmd_chat(args):
 
 def _print_metrics(m: dict):
     keep = {k: m[k] for k in ("label", "n", "encoder", "backend", "retrieval", "answer_accuracy",
-                              "no_answer_accuracy", "moderation", "latency_ms", "tps")}
+                              "no_answer_accuracy", "no_answer_accuracy_lenient", "moderation", "latency_ms", "tps")}
     print(json.dumps(keep, ensure_ascii=False, indent=1))
     print(f"failures: {len(m['failures'])}")
 

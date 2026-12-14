@@ -165,8 +165,9 @@ def test_spec_question_masks_out_manuals(settings):
     from aorus_rag.normalize import normalize_query
     g = InputGuard.__new__(InputGuard)
     g.s = settings
+    g.manual_terms = settings.synonyms["topics"]["manual"]
     spec = g._scope(normalize_query("螢幕解析度是多少"), {})
     soft = g._scope(normalize_query("螢幕鎖定要去哪裡設定"), {})
-    free = g._scope(normalize_query("怎麼開數字鍵"), {})
-    assert "manual" not in spec["allowed_source_types"]
-    assert "manual" in soft["allowed_source_types"] and "manual" in free["allowed_source_types"]
+    free = g._scope(normalize_query("這台保固多久"), {})  # 對不到欄位、也不是軟體問題：不看手冊
+    assert "manual" not in spec["allowed_source_types"] and "manual" not in free["allowed_source_types"]
+    assert "manual" in soft["allowed_source_types"]

@@ -1,6 +1,8 @@
 """完整線上流程：輸入審查 → 檢索 → 生成 → 輸出防護，並寫入稽核紀錄。"""
 from __future__ import annotations
 
+import numpy as np
+
 import json
 import time
 import uuid
@@ -45,7 +47,9 @@ class Assistant:
                                      use_knn=m.get("l2_knn", True), use_lr=m.get("l2_lr", True))
         # L3 需要真正的 LLM；擷取式後端沒有判斷能力，啟用的話會把所有灰區都放行
         judge = self.backend.judge if (m.get("use_l3") and self.backend.name.startswith("llama")) else None
-        self.guard = InputGuard(s, self.encoder, self.matcher, clf, self.ix.emb, self.ix.allowed, judge)
+        is_manual = np.array([c.get("source_type") == "manual" for c in self.ix.chunks], dtype=bool)
+        self.guard = InputGuard(s, self.encoder, self.matcher, clf, self.ix.emb, self.ix.allowed, judge,
+                                manual=is_manual)
         self.retriever = Retriever(s, self.ix, self.encoder)
         self.replies = s.policy["replies"]
         self.cats = s.policy["categories"]

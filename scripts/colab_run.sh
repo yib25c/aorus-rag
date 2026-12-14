@@ -70,7 +70,7 @@ $PY $E5 $LLM adversarial
 $PY $E5 $LLM bench --n 25 | tee eval/results/bench_colab.json
 
 # 11. RAG 品質指標（離線，從逐題結果計算）
-$PY $E5 quality eval/results/colab_e5_llama_full.json eval/results/colab_e5_llama_retr_adaptive_kv.json \
+$PY $E5 quality eval/results/colab_e5_llama_full.json eval/results/colab_e5_llama_retr_no_adaptive.json \
   eval/results/colab_e5_llama_retr_adaptive_gap.json eval/results/colab_e5_llama_datamark.json \
   eval/results/colab_e5_llama_no_output_guard.json | tee eval/results/quality.md
 

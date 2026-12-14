@@ -44,8 +44,10 @@ retrieval:
   kv_pin: true
   sku_mask: true
   context_char_budget: 1800
-  adaptive_k:          # 見 Retriever._adaptive_cut；預設關閉，等 e5 消融結果再決定
-    mode: "off"        # off | kv | gap
+  adaptive_k:          # 見 Retriever._adaptive_cut
+    # v6 e5 消融（125 題）：kv 模式答案正確率不變（95.3），context precision 37.8 → 51.1，
+    # 首 token 60.9 → 47.5 ms；gap 模式 precision 只到 41.3、沒有速度好處。
+    mode: kv           # off | kv | gap
     kv_extra: 1        # kv 模式：KV chunk 之外再留幾個
     gap_delta: {e5: 0.03, hash: 0.10}  # gap 模式：dense 分數與第一名的最大差距
     min_k: 2

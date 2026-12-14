@@ -2,6 +2,8 @@
 
 這是一套為 4 GB VRAM 消費級筆電設計的本地問答助手，只回答 GIGABYTE AORUS MASTER 16 AM6H 的產品問題，並具備敏感議題排除、競品資訊管控與對抗式輸入防護。RAG 與審查流程全部以純 Python 實作，不使用 LangChain、LlamaIndex 等框架；套件由 `uv` 管理，推論引擎為 `llama.cpp`（llama-cpp-python）。
 
+**技術報告**：[docs/report.md](docs/report.md)（[PDF](docs/report.pdf)）——設計、實驗、結果與失敗分析的完整說明。
+
 ## 架構：四個部分
 
 | 部分 | 何時執行 | 程式 | 產出 |
